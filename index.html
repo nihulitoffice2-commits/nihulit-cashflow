@@ -3431,8 +3431,28 @@ function ghShareHtml(pk){
    ${g?`<div class="share-link"><input id="gh-link" readonly value="${esc(GH_URL)}" aria-label="הקישור"><span class="hint">קישור</span></div>
      <div class="share-link"><input id="gh-pw" readonly value="${esc(g.pw)}" dir="ltr" aria-label="הסיסמה"><span class="hint">סיסמה</span></div>
      <div class="actions"><button class="btn primary sm" id="gh-copy" type="button">העתקת הקישור והסיסמה</button><button class="btn sm" id="gh-new" type="button">סיסמה חדשה</button><button class="btn sm ghost danger" id="gh-off" type="button">ביטול הגישה</button></div>
-     <div class="hint">נוצר ${g.created?new Date(g.created).toLocaleDateString('he-IL'):''}. הלקוח פותח את הקישור, מקליד את הסיסמה ורואה רק את הנתונים שלו. הנתונים בדף מתעדכנים פעם ביום.</div>`
+     <div class="actions"><button class="btn sm bz-btn-in" id="gh-now" type="button" title="מעביר עכשיו את הנתונים המוצפנים לדף הצפייה, בלי לחכות לעדכון של הבוקר">הפעלת הגישה עכשיו</button><span class="hint" id="gh-now-st" role="status"></span></div>
+     <div class="hint">נוצר ${g.created?new Date(g.created).toLocaleDateString('he-IL'):''}. הלקוח פותח את הקישור, מקליד את הסיסמה ורואה רק את הנתונים שלו. הנתונים בדף מתעדכנים כל בוקר. אחרי סיסמה חדשה או שינוי שהלקוח צריך לראות מיד, לוחצים „הפעלת הגישה עכשיו”.</div>`
    :`<div class="hint">הלקוח יקבל קישור וסיסמה, ויוכל לצפות במערכת בלי להתחבר ל־Claude. הנתונים מוצפנים, ונפתחים רק עם הסיסמה.</div><div class="actions"><button class="btn primary sm" id="gh-make" type="button">יצירת סיסמה לצפייה בלי Claude</button></div>`}</div>`; }
+
+/* „הפעלת הגישה עכשיו”: מריץ מיד את המשימה המתוזמנת שמעבירה את העותקים המוצפנים לדף הצפייה בגיטהאב */
+const GH_SYNC_TRIGGER='trig_01SdYbcXCr7FjcfGTeY82CTd';
+let GH_NOW_AT=0;
+document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('#gh-now'); if(!b) return; const st=$('#gh-now-st');
+  if(Date.now()-GH_NOW_AT<4*60*1000){ st.textContent='העדכון כבר רץ. הגישה תהיה פעילה בתוך כ־3 דקות מהלחיצה הקודמת.'; return; }
+  const mcp=window.claude?await window.claude.use('mcp'):null;
+  if(!mcp){ st.textContent='הכפתור עובד רק כשהמערכת פתוחה מתוך claude.ai. הגישה תופעל בעדכון של מחר בבוקר.'; return; }
+  b.disabled=true; st.textContent='מפעילה את העדכון…';
+  try{ await mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:GH_SYNC_TRIGGER,text:'הפעלה ידנית מהכפתור „הפעלת הגישה עכשיו” במערכת התזרים.'});
+    GH_NOW_AT=Date.now(); st.textContent='✓ העדכון התחיל. בעוד 2–3 דקות הלקוח יוכל להיכנס עם הקישור והסיסמה.'; toast('העדכון לדף הצפייה התחיל');
+  }catch(err){ const c=err&&err.code;
+    st.textContent=c==='approval_required'||c==='not_in_manifest'||c==='consent_required'?'צריך לאשר למערכת להפעיל את העדכון. לוחצים שוב ומאשרים בחלון של claude.ai.'
+      :c==='server_not_connected'||c==='needs_reauth'?'החיבור „Claude Code Remote” לא מחובר לחשבון. מחברים אותו בהגדרות של claude.ai › Connectors, ולוחצים שוב.'
+      :c==='blocked_by_policy'?'הארגון חוסם את הפעולה הזו. הגישה תופעל בעדכון של מחר בבוקר.'
+      :c==='tool_error'?'המשימה המתוזמנת לא הופעלה: '+String(err.message||'').slice(0,160)
+      :c==='server_unavailable'||c==='upstream_error'?'לא ברור אם העדכון הופעל (השרת לא ענה). כדאי לחכות 3 דקות ולנסות להיכנס, ורק אם לא עובד ללחוץ שוב.'
+      :'העדכון לא הופעל ('+(c||'שגיאה')+'). הגישה תופעל בעדכון של מחר בבוקר.';
+  } finally{ b.disabled=false; } });
 async function ghMake(btn,renew){
   const c=cur(), k=refOf(c), db=await realDb(); if(!db) return; btn.disabled=true; $('#sh-status').textContent='מצפינה את הנתונים…';
   try{ const old=PK[k]&&PK[k].gh; const pw=ghNewPw(), id=await ghId(pw);

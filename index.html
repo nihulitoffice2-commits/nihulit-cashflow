@@ -448,6 +448,8 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
 .bz-gq{max-width:230px;min-width:150px}.bz-gst{margin:0 0 8px}
 .cc-txt tr.cc-hk td{background:rgba(107,79,187,.08)}.cc-txt tr.cc-hk:hover td{background:rgba(107,79,187,.15)}.cc-txt tr.cc-hk td:first-child{box-shadow:inset -3px 0 0 #6b4fbb}
 .cc-txt tr.hkh td{background:rgba(107,79,187,.04);font-size:13px}.pill.hk{background:#ece6fb;color:#4f3796}
+.chq-hist summary{cursor:pointer;padding:10px 4px;list-style:revert}.chq-hist[open] summary{margin-bottom:6px}
+.chq-scan{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px;border:1px dashed var(--bz-line,#cdd);border-radius:10px;margin-bottom:10px;background:var(--surface-2,#f6f8fa)}.chq-scan .status{flex-basis:100%}
 .rc-tbl2 tr.rc-grp td{background:var(--surface-2,#eef2f5);cursor:pointer;font-size:14px}
 .rc-tbl2 tr.clk{cursor:pointer}.rc-tbl2 tr.clk:hover td{background:rgba(45,160,150,.07)}
 .rc-tbl2 td.rc-fq .hint,.rc-tbl2 td.rc-last{font-size:12.5px}.rc-tbl2 td.rc-fq .hint{display:block}
@@ -966,6 +968,7 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="bz-add-h">
     <div class="card-head"><h2 id="bz-add-h">הכנסה צפויה</h2><button class="btn sm" id="bz-add-x" type="button">סגירה</button></div>
     <form id="bz-add-f">
+      <div class="chq-scan" id="bz-add-scan" hidden><label class="btn sm" for="bz-add-file">📷 העלאת תמונה או PDF של הצ'ק</label><input type="file" id="bz-add-file" accept="image/*,application/pdf,.pdf" multiple hidden><span class="hint">המערכת קוראת את הצ'ק וממלאת את הפרטים לבד. אפשר לבחור כמה קבצים יחד, וכל אחד ייכנס כצ'ק נפרד.</span><div class="status" id="bz-add-scan-st"></div></div>
       <label class="f">שורה בתחזית<select id="bz-add-kind"></select></label>
       <label class="f" id="bz-add-name-l">שם<input id="bz-add-name" autocomplete="off" maxlength="60" required></label>
       <label class="f">סכום לתשלום (₪)<input id="bz-add-amt" inputmode="decimal" autocomplete="off" required></label>
@@ -4102,7 +4105,7 @@ function bzPayees(){ const el=$('#bz-payees'), c=cur(); if(!c||!(c.tx||[]).lengt
 
 /* --- צ'קים (הכנסות) --- */
 function bzCheques(){ const el=$('#bz-cheques'), ctx=bzCtx(), c=cur(), t0=todayIsoF();
-  $('#bz-hx').innerHTML=VIEW?'':`<label class="btn bz-btn-in" title="אפשר לבחור כמה צילומים יחד. כל צילום הופך לצ'ק חדש">📷 צ'קים מצילום<input type="file" accept="image/*" multiple data-chqimg="" hidden></label><button class="btn" type="button" data-bzadd="chq">צ'ק נכנס</button><button class="btn bz-btn-out" type="button" data-bzadd="chqo">צ'ק יוצא</button><label class="btn" for="chq-file">העלאת דוח צ'קים לגבייה</label>`;
+  $('#bz-hx').innerHTML=VIEW?'':`<button class="btn bz-btn-in" type="button" data-bzadd="chq">צ'ק נכנס</button><button class="btn bz-btn-out" type="button" data-bzadd="chqo">צ'ק יוצא</button><label class="btn" for="chq-file">העלאת דוח צ'קים לגבייה</label>`;
   const items=ctx?(ctx.e.incItems||[]).filter(x=>x.kind==='chq'):[], outs=ctx?(ctx.e.incItems||[]).filter(x=>x.kind==='bank'&&x.chqOut):[];
   const futO=[]; outs.forEach(x=>itemEvents(x).forEach(ev=>{ const m=MATCH[x.id+'#'+ev.k]; if(m&&m.st==='ok') return; futO.push({x,ev,m}); })); futO.sort((a,b)=>a.ev.date<b.ev.date?-1:1);
   const CST={'':'בקופה',msh:'הופקד למשמרת',nik:'בניכיון'};
@@ -4114,18 +4117,22 @@ function bzCheques(){ const el=$('#bz-cheques'), ctx=bzCtx(), c=cur(), t0=todayI
   const tF=fut.filter(o=>o.x.cst!=='nik').reduce((a,o)=>a+o.ev.amount,0), late=fut.filter(o=>o.m&&o.m.st==='late');
   const st=o=>o.m&&o.m.st==='late'?`<span class="pill crit">באיחור ${o.m.days} ימים</span>`:o.m&&o.m.st==='nobank'?'<span class="pill warn">טרם נבדק</span>':'<span class="hint">צפוי</span>';
   el.innerHTML=`<div class="bz-sum"><div><span>צ'קים נכנסים לפירעון</span><b class="bz-pos">${bzS(tF)}</b><span class="hint">${fut.length-nik.length} צ'קים${msh.length?' · '+msh.length+' במשמרת':''}</span></div><div><span>בניכיון</span><b>${bzS(sumE(nik))}</b><span class="hint">כבר נכנסו לבנק, לא בתחזית</span></div><div><span>צ'קים יוצאים</span><b class="bz-neg">${bzS(-tO)}</b><span class="hint">${futO.length} צ'קים</span></div><div><span>באיחור</span><b class="${late.length?'bz-neg':''}">${late.length}</b></div><div><span>נפרעו ב־120 יום</span><b>${bzS(paid.reduce((a,t)=>a+t.amt,0))}</b><span class="hint">${paid.length} צ'קים</span></div><div><span>צ'קים שחזרו</span><b class="${ret.length?'bz-neg':''}">${ret.length}</b></div></div>
+  ${VIEW?'':`<p class="hint" style="margin:0 0 8px"><b>צ'ק נכנס</b> = צ'ק שקיבלתם מלקוח. <b>צ'ק יוצא</b> = צ'ק שנתתם לספק. בשניהם אפשר להעלות תמונה או PDF של הצ'ק, והפרטים יתמלאו לבד. <b>דוח צ'קים לגבייה</b> = הדוח מהבנק של הצ'קים שהפקדתם, והוא מוסיף אותם לצ'קים הנכנסים.</p>`}
+  ${ret.length?`<div class="bz-bar pink" style="margin-bottom:10px"><span><b>${ret.length} צ'קים חזרו</b> ב־120 הימים האחרונים: ${ret.slice(0,3).map(t=>esc(fmtDate(t.d)+' '+bzS(Math.abs(t.amt)))).join(', ')}. הפירוט למטה, ב„היסטוריה מהבנק”</span></div>`:''}
   <div class="status" id="chq-status2">${BZ_MSG.chq||''}</div>
   <div><div class="bz-sec"><h2 class="bz-pos">צ'קים נכנסים לפירעון</h2><span class="hint">„בניכיון” = הכסף כבר התקבל מהבנק, ולכן הצ'ק לא נספר שוב בתחזית</span></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>לקוח</th><th>מס׳ צ'ק</th><th>תאריך פירעון</th><th class="n">סכום</th><th>מקור</th><th>מצב הצ'ק</th><th>סטטוס</th>${VIEW?'':'<th>צילום</th>'}</tr></thead><tbody>
-   ${fut.map(o=>`<tr><td>${esc(o.x.cust||'')}${o.ev.n>1?` <span class="hint">(${o.ev.k+1}/${o.ev.n})</span>`:''}</td><td class="chq-num">${esc(o.x.chq&&o.x.chq.num||'')}</td><td>${fmtDate(o.ev.date)}</td><td class="n in">${bzM(o.ev.amount)}</td><td>${o.x.chq?'נקרא מצילום':o.x.src==='bankchq'?'דוח הבנק':'הוזן ידנית'}</td><td>${VIEW?esc(CST[o.x.cst||'']):`<select data-chqst="${esc(o.x.id)}" aria-label="מצב הצ'ק">${Object.entries(CST).map(([v,l])=>`<option value="${v}"${(o.x.cst||'')===v?' selected':''}>${l}</option>`).join('')}</select>`}</td><td>${o.x.cst==='nik'?'<span class="hint">לא בתחזית</span>':st(o)}</td>${VIEW?'':`<td>${o.ev.k?'':`<label class="btn ghost xs" title="Claude קורא את הצילום וממלא את הפרטים">📷 ${o.x.chq?'צילום חדש':'העלאת צילום'}<input type="file" accept="image/*" data-chqimg="${esc(o.x.id)}" hidden></label>`}</td>`}</tr>`).join('')||'<tr><td colspan="8" class="hint">אין צ\'קים נכנסים לפירעון. מוסיפים בכפתור „צ\'ק נכנס” או מעלים דוח צ\'קים לגבייה מהבנק.</td></tr>'}
+   ${fut.map(o=>`<tr><td>${esc(o.x.cust||'')}${o.ev.n>1?` <span class="hint">(${o.ev.k+1}/${o.ev.n})</span>`:''}</td><td class="chq-num">${esc(o.x.chq&&o.x.chq.num||'')}</td><td>${fmtDate(o.ev.date)}</td><td class="n in">${bzM(o.ev.amount)}</td><td>${o.x.chq?'נקרא מצילום':o.x.src==='bankchq'?'דוח הבנק':'הוזן ידנית'}</td><td>${VIEW?esc(CST[o.x.cst||'']):`<select data-chqst="${esc(o.x.id)}" aria-label="מצב הצ'ק">${Object.entries(CST).map(([v,l])=>`<option value="${v}"${(o.x.cst||'')===v?' selected':''}>${l}</option>`).join('')}</select>`}</td><td>${o.x.cst==='nik'?'<span class="hint">לא בתחזית</span>':st(o)}</td>${VIEW?'':`<td>${o.ev.k?'':`<label class="btn ghost xs" title="Claude קורא את הצילום וממלא את הפרטים">📷 ${o.x.chq?'קריאה מחדש':'תמונה או PDF'}<input type="file" accept="image/*,application/pdf,.pdf" data-chqimg="${esc(o.x.id)}" hidden></label>`}</td>`}</tr>`).join('')||'<tr><td colspan="8" class="hint">אין צ\'קים נכנסים לפירעון. מוסיפים בכפתור „צ\'ק נכנס” או מעלים דוח צ\'קים לגבייה מהבנק.</td></tr>'}
   </tbody></table></div></div>
   <div><div class="bz-sec"><h2 class="bz-neg">צ'קים יוצאים</h2><span class="hint">צ'קים שנתתם לספקים. נכנסים לתחזית כהוצאה ביום הפירעון, ונבדקים מול הבנק</span></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>ספק</th><th>תאריך פירעון</th><th class="n">סכום</th><th>תיאור</th><th>סטטוס</th>${VIEW?'':'<th></th>'}</tr></thead><tbody>
    ${futO.map(o=>`<tr><td>${esc(o.x.cust||'')}${o.ev.n>1?` <span class="hint">(${o.ev.k+1}/${o.ev.n})</span>`:''}</td><td>${fmtDate(o.ev.date)}</td><td class="n out">${bzM(-o.ev.amount)}</td><td>${esc(o.x.desc||'')}</td><td>${st(o)}</td>${VIEW?'':`<td>${o.ev.k?'':`<button class="btn ghost xs danger" type="button" data-chqodel="${esc(o.x.id)}">מחיקה</button>`}</td>`}</tr>`).join('')||`<tr><td colspan="6" class="hint">אין צ'קים יוצאים פתוחים. מוסיפים בכפתור „צ'ק יוצא” למעלה</td></tr>`}
   </tbody></table></div></div>
-  ${paidO.length?`<div><div class="bz-sec"><h2>צ'קים יוצאים שנפרעו בבנק (120 יום)</h2></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>פירוט</th><th class="n">סכום</th></tr></thead><tbody>${paidO.map(t=>`<tr><td>${fmtDate(t.d)}</td><td>${esc(t.desc||'')}</td><td>${esc(t.det||'')}</td><td class="n out">${bzM(t.amt)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+  <details class="chq-hist" style="margin-top:16px"><summary><b>היסטוריה מהבנק (120 יום)</b> <span class="hint">צ'קים שכבר נפרעו או חזרו, לפי דף הבנק: ${paid.length} נכנסים, ${paidO.length} יוצאים${ret.length?', '+ret.length+' חזרו':''}</span></summary>
+  ${paidO.length?`<div><div class="bz-sec"><h2>צ'קים יוצאים שנפרעו</h2></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>פירוט</th><th class="n">סכום</th></tr></thead><tbody>${paidO.map(t=>`<tr><td>${fmtDate(t.d)}</td><td>${esc(t.desc||'')}</td><td>${esc(t.det||'')}</td><td class="n out">${bzM(t.amt)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
   ${ret.length?`<div><div class="bz-sec"><h2 class="bz-neg">צ'קים שחזרו</h2></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th class="n">סכום</th></tr></thead><tbody>${ret.map(t=>`<tr><td>${fmtDate(t.d)}</td><td>${esc(t.desc||'')}</td><td class="n out">${bzM(t.amt)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
-  <div><div class="bz-sec"><h2>צ'קים שנפרעו בבנק (120 יום)</h2></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>פירוט</th><th class="n">סכום</th></tr></thead><tbody>
+  <div><div class="bz-sec"><h2>צ'קים נכנסים שנפרעו</h2></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>פירוט</th><th class="n">סכום</th></tr></thead><tbody>
    ${paid.map(t=>`<tr><td>${fmtDate(t.d)}</td><td>${esc(t.desc||'')}</td><td>${esc(t.det||'')}</td><td class="n in">${bzM(t.amt)}</td></tr>`).join('')||'<tr><td colspan="4" class="hint">אין הפקדות צ\'קים בתקופה</td></tr>'}
-  </tbody></table></div></div>`; }
+  </tbody></table></div></div>
+  </details>`; }
 
 /* --- הוצאות אשראי: כרטיס לכל חברת אשראי (כמו „כרטיסי אשראי” בביזיבוקס) --- */
 const CARD_CO=[['כאל',/כא"?ל|כאל|ויזה\s*כ/],['ישראכרט',/ישראכרט|ישראכארט|isracard/i],['מקס',/מקס|max|לאומי\s*קארד|לאומיכארד/i],['אמריקן אקספרס',/אמריקן|amex/i],['דיינרס',/דיינרס|diners/i],['ויזה',/ויזה|visa/i]];
@@ -4558,15 +4565,40 @@ async function invSearch(){ const q=$('#inv-q').value.trim().replace(/'/g,"\\'")
 function invPick(x){ if(!x||!INV_T) return; invSet({fid:x.fid,sup:String(x.sup||x.title||'').slice(0,60),num:String(x.num||'').slice(0,20),d:x.d||null,amt:x.amt==null?null:x.amt,at:Date.now()}); }
 function invSet(inv){ const T=INV_T; if(!T) return; if(inv) T.obj.inv=inv; else delete T.obj.inv; saveSoon(); $('#inv-ov').hidden=true; toast(inv?'החשבונית קושרה להוצאה':'הקישור בוטל'); try{ renderTxList(); }catch(e){} bzRender(); }
 
+
+/* צ'ק נכנס / יוצא מתוך תמונה או PDF: הפרטים נקראים וממלאים את החלון. כשכל הפרטים נמצאו, הצ'ק נשמר מיד */
+let BZ_ADD_CHQ=null;
+function chqScanShow(){ const k=$('#bz-add-kind'), z=$('#bz-add-scan'); if(k&&z) z.hidden=!(k.value==='chq'||k.value==='chqo'); }
+document.addEventListener('change',e=>{ if(e.target&&e.target.id==='bz-add-kind') chqScanShow(); });
+document.addEventListener('change',async e=>{ const t=e.target; if(!t||t.id!=='bz-add-file'||!t.files||!t.files.length) return; const fs=[...t.files]; t.value='';
+  const out=$('#bz-add-kind').value==='chqo', st=$('#bz-add-scan-st'), k=hfKey(); if(!k){ st.textContent='אין תחזית משויכת ללקוח הזה'; return; }
+  try{ arcAdd('chq',fs); }catch(err){}
+  const PR=progress(st,fs.length>1?`קוראת ${fs.length} צ'קים…`:"קוראת את הצ'ק…",10*fs.length); const R=[], errs=[];
+  try{ for(const f of fs){ try{ R.push(await chqRead(f)); }catch(err){ errs.push(f.name+': '+(err&&err.message||'')); } } } finally{ PR.end(); }
+  const nm=r=>out?(r.payee||''):(r.cust||''), det=(r,f)=>({num:r.num,bank:r.bank,branch:r.branch,account:r.account,payee:r.payee,drawer:r.cust,at:Date.now()});
+  if(fs.length===1&&R.length===1){ const r=R[0]; $('#bz-add-name').value=nm(r); if(r.amount>0) $('#bz-add-amt').value=String(r.amount); if(r.date) $('#bz-add-date').value=isoToDmy(r.date); if(r.num) $('#bz-add-desc').value="צ'ק מס' "+r.num+(r.bank?' · בנק '+r.bank:'');
+    BZ_ADD_CHQ=det(r); const miss=[!nm(r)&&(out?'שם הספק':'שם הלקוח'),!(r.amount>0)&&'סכום',!r.date&&'תאריך'].filter(Boolean);
+    if(!miss.length){ bzAddSave(); toast(`הצ'ק נקרא ונשמר: ${nm(r)} · ₪${fmt(r.amount)} · ${fmtDate(r.date)}`); return; }
+    st.innerHTML='<span class="pill warn">חסר: '+esc(miss.join(', '))+'</span> <span class="hint">משלימים בשדות למטה ולוחצים „שמירה”</span>'; return; }
+  // כמה קבצים: כל צ'ק שנקרא במלואו נשמר. צ'ק חסר נשמר עם מה שנמצא ומסומן להשלמה
+  const ed=hfEdits(k); ed.incItems=ed.incItems||[]; const done=[];
+  R.forEach(r=>{ const name=nm(r)||'להשלמה'; ed.incItems.push({id:uid(),kind:out?'bank':'chq',cust:name,amount:r.amount||0,date:r.date||todayIsoF(),n:1,cat:'',desc:r.num?"צ'ק מס' "+r.num:'',method:out?"צ'ק יוצא":"צ'ק",saved:1,...(out?{chqOut:1}:{}),chq:det(r)});
+    done.push(`${name} · ₪${fmt(r.amount||0)} · ${r.date?fmtDate(r.date):'ללא תאריך'}`); });
+  if(done.length){ hfSave(k,ed); $('#bz-add-ov').hidden=true; toast(`נקראו ${done.length} צ'קים ונוספו`); BZ_MSG.chq=`<span class="pill good">✓ נוספו ${done.length} צ'קים ${out?'יוצאים':'נכנסים'}</span> <span class="hint">${done.map(esc).join(' | ')}</span>`+(errs.length?` <span class="pill crit">לא נקרא</span> <span class="hint">${errs.map(esc).join(' | ')}</span>`:''); setTimeout(()=>bzRender(),80); }
+  else st.innerHTML='<span class="pill crit">לא הצלחתי לקרוא</span> <span class="hint">'+esc(errs.join(' | '))+'</span>'; });
 /* צילום צ'ק: Claude קורא את הפרטים */
 const CHQIMG_PROMPT='זו תמונה של צ\'ק ישראלי (לפעמים בכתב יד). קראי את הפרטים והחזירי אובייקט JSON בלבד: {"cust":"שם בעל החשבון (המושך), כפי שמודפס בראש הצ\'ק","payee":"שם המוטב (לפקודת)","amount":סכום הצ\'ק כמספר, לפי הספרות ובבדיקה מול הסכום במילים,"date":"תאריך הפירעון שכתוב על הצ\'ק YYYY-MM-DD","num":"מספר הצ\'ק","bank":"מספר הבנק","branch":"מספר הסניף","account":"מספר החשבון"}. שדה שאי אפשר לקרוא: null. אם התמונה אינה צ\'ק: {"error":"not_cheque"}.';
 async function imgBlob(f){ const url=URL.createObjectURL(f);
   try{ const im=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error('הדפדפן לא הצליח לפתוח את התמונה. שומרים אותה כ־JPG או PNG ומנסים שוב')); i.src=url; });
     const s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), cv=document.createElement('canvas'); cv.width=Math.round(im.naturalWidth*s); cv.height=Math.round(im.naturalHeight*s);
     cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.86)); } finally{ URL.revokeObjectURL(url); } }
+async function pdfPageBlob(f){ if(!window.pdfjsLib){ await loadScript(PDFJS+'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'; }
+  const pdf=await window.pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise, pg=await pdf.getPage(1), v0=pg.getViewport({scale:1}), sc=Math.min(3,1600/Math.max(v0.width,v0.height)), v=pg.getViewport({scale:sc});
+  const cv=document.createElement('canvas'); cv.width=Math.round(v.width); cv.height=Math.round(v.height); await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise; return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.88)); }
 async function chqRead(f){ const sample=window.claude&&await window.claude.use('sample');
   if(!sample) throw new Error('קריאת צילום זמינה רק כשהדף פתוח מתוך claude.ai');
-  let j=await sample.json(CHQIMG_PROMPT,{images:[await imgBlob(f)]}); if(Array.isArray(j)) j=j[0];
+  const isPdf=/pdf$/i.test(f.type||'')||/\.pdf$/i.test(f.name||'');
+  let j=await sample.json(CHQIMG_PROMPT,{images:[isPdf?await pdfPageBlob(f):await imgBlob(f)]}); if(Array.isArray(j)) j=j[0];
   if(!j||j.error) throw new Error('לא זיהיתי צ\'ק בתמונה');
   const s=v=>v==null?'':String(v).trim().slice(0,40), a=Math.abs(parseNum(j.amount));
   return {cust:s(j.cust).slice(0,60),payee:s(j.payee),amount:isNaN(a)?0:Math.round(a*100)/100,date:j.date?parseDate(j.date):null,num:s(j.num).replace(/\D/g,'').slice(0,12),bank:s(j.bank),branch:s(j.branch),account:s(j.account)}; }
@@ -4623,13 +4655,14 @@ function bzAddOpen(dir){ BZ_ADD=dir; $('#bz-add-h').textContent=dir==='in'?'הכ
   $('#bz-add-kind').innerHTML=dir==='in'?`<option value="cust">הכנסות מהבנק</option><option value="chq">הכנסות - צ'קים</option><option value="ccp">הכנסות באשראי - תשלומים</option>`:`<option value="bank">הוצאות מהבנק</option><option value="chqo">צ'ק יוצא (לספק)</option>`;
   $('#bz-add-name-l').firstChild.textContent=dir==='in'?'לקוח':'ספק';
   ['name','amt','desc'].forEach(k=>$('#bz-add-'+k).value=''); $('#bz-add-n').value='1'; $('#bz-add-date').value=isoToDmy(todayIsoF()); $('#bz-add-st').textContent='';
+  BZ_ADD_CHQ=null; $('#bz-add-scan-st').textContent=''; setTimeout(chqScanShow,0);
   $('#bz-add-ov').hidden=false; setTimeout(()=>$('#bz-add-name').focus(),30); }
 function bzAddSave(){ const k=hfKey(); if(!k){ $('#bz-add-st').textContent='אין תחזית משויכת ללקוח הזה'; return; }
   const name=$('#bz-add-name').value.trim(), amt=parseNum($('#bz-add-amt').value), date=dmyToIso($('#bz-add-date').value), n=Math.round(parseNum($('#bz-add-n').value||'1'));
   const err=!name?'כותבים שם':!(amt>0)?'כותבים סכום גדול מאפס':!date?'תאריך בפורמט DD/MM/YYYY':!(n>=1&&n<=60)?'מספר תשלומים בין 1 ל־60':'';
   if(err){ $('#bz-add-st').innerHTML='<span class="pill crit">'+esc(err)+'</span>'; return; }
   const kind=$('#bz-add-kind').value, ed=hfEdits(k); ed.incItems=ed.incItems||[];
-  ed.incItems.push({id:uid(),kind:kind==='chqo'?'bank':kind,cust:name,amount:amt,date,n,cat:'',desc:$('#bz-add-desc').value.trim(),method:kind==='ccp'?'כרטיס אשראי':kind==='chqo'?"צ'ק יוצא":'',saved:1,...(kind==='chqo'?{chqOut:1}:{})});
+  ed.incItems.push({id:uid(),kind:kind==='chqo'?'bank':kind,cust:name,amount:amt,date,n,cat:'',desc:$('#bz-add-desc').value.trim(),method:kind==='ccp'?'כרטיס אשראי':kind==='chqo'?"צ'ק יוצא":'',saved:1,...(kind==='chqo'?{chqOut:1}:{}),...(BZ_ADD_CHQ&&(kind==='chq'||kind==='chqo')?{chq:BZ_ADD_CHQ}:{})});
   hfSave(k,ed); $('#bz-add-ov').hidden=true; toast((BZ_ADD==='in'?'ההכנסה':'ההוצאה')+' נוספה לתחזית'); setTimeout(()=>bzRender(),60); }
 
 /* --- אירועים --- */

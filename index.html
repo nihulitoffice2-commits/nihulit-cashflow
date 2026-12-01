@@ -968,7 +968,7 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="bz-add-h">
     <div class="card-head"><h2 id="bz-add-h">הכנסה צפויה</h2><button class="btn sm" id="bz-add-x" type="button">סגירה</button></div>
     <form id="bz-add-f">
-      <div class="chq-scan" id="bz-add-scan" hidden><label class="btn sm" for="bz-add-file">📷 העלאת תמונה או PDF של הצ'ק</label><input type="file" id="bz-add-file" accept="image/*,application/pdf,.pdf" multiple hidden><span class="hint">המערכת קוראת את הצ'ק וממלאת את הפרטים לבד. אפשר לבחור כמה קבצים יחד, וכל אחד ייכנס כצ'ק נפרד.</span><div class="status" id="bz-add-scan-st"></div></div>
+      <div class="chq-scan" id="bz-add-scan" hidden><label class="btn sm" for="bz-add-file">📷 העלאת צ'קים: תמונות או PDF (אפשר כמה יחד)</label><input type="file" id="bz-add-file" accept="image/*,application/pdf,.pdf" multiple hidden><span class="hint">המערכת קוראת את הצ'קים וממלאת את הפרטים לבד. בוחרים כמה קבצים יחד (Ctrl או Shift בלחיצה), גוררים אותם לכאן, או מעלים PDF אחד עם כמה עמודים. כל צ'ק נכנס כשורה נפרדת.</span><div class="status" id="bz-add-scan-st"></div></div>
       <label class="f">שורה בתחזית<select id="bz-add-kind"></select></label>
       <label class="f" id="bz-add-name-l">שם<input id="bz-add-name" autocomplete="off" maxlength="60" required></label>
       <label class="f">סכום לתשלום (₪)<input id="bz-add-amt" inputmode="decimal" autocomplete="off" required></label>
@@ -4573,13 +4573,18 @@ function invSet(inv){ const T=INV_T; if(!T) return; if(inv) T.obj.inv=inv; else 
 let BZ_ADD_CHQ=null;
 function chqScanShow(){ const k=$('#bz-add-kind'), z=$('#bz-add-scan'); if(k&&z) z.hidden=!(k.value==='chq'||k.value==='chqo'); }
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='bz-add-kind') chqScanShow(); });
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{ const z=e.target.closest&&e.target.closest('#bz-add-scan'); if(!z) return; e.preventDefault();
+  if(ev==='drop'&&e.dataTransfer&&e.dataTransfer.files.length){ const inp=$('#bz-add-file'), dt=new DataTransfer(); [...e.dataTransfer.files].forEach(f=>dt.items.add(f)); inp.files=dt.files; inp.dispatchEvent(new Event('change',{bubbles:true})); } }));
 document.addEventListener('change',async e=>{ const t=e.target; if(!t||t.id!=='bz-add-file'||!t.files||!t.files.length) return; const fs=[...t.files]; t.value='';
   const out=$('#bz-add-kind').value==='chqo', st=$('#bz-add-scan-st'), k=hfKey(); if(!k){ st.textContent='אין תחזית משויכת ללקוח הזה'; return; }
   try{ arcAdd('chq',fs); }catch(err){}
   const PR=progress(st,fs.length>1?`קוראת ${fs.length} צ'קים…`:"קוראת את הצ'ק…",10*fs.length); const R=[], errs=[];
-  try{ for(const f of fs){ try{ R.push(await chqRead(f)); }catch(err){ errs.push(f.name+': '+(err&&err.message||'')); } } } finally{ PR.end(); }
+  // PDF עם כמה עמודים: כל עמוד = צ'ק נפרד
+  const units=[]; for(const f of fs){ if(/pdf$/i.test(f.type||'')||/\.pdf$/i.test(f.name||'')){ try{ const P=await pdfPages(f); P.forEach((b,i)=>units.push({name:f.name+(P.length>1?' (עמוד '+(i+1)+')':''),__blob:b})); }catch(err){ errs.push(f.name+': '+(err&&err.message||'')); } } else units.push(f); }
+  try{ await Promise.all(units.map(async (u,i)=>{ try{ R[i]=await chqRead(u); }catch(err){ errs.push(u.name+': '+(err&&err.message||'')); } })); } finally{ PR.end(); }
+  for(let i=R.length-1;i>=0;i--) if(!R[i]) R.splice(i,1);
   const nm=r=>out?(r.payee||''):(r.cust||''), det=(r,f)=>({num:r.num,bank:r.bank,branch:r.branch,account:r.account,payee:r.payee,drawer:r.cust,at:Date.now()});
-  if(fs.length===1&&R.length===1){ const r=R[0]; $('#bz-add-name').value=nm(r); if(r.amount>0) $('#bz-add-amt').value=String(r.amount); if(r.date) $('#bz-add-date').value=isoToDmy(r.date); if(r.num) $('#bz-add-desc').value="צ'ק מס' "+r.num+(r.bank?' · בנק '+r.bank:'');
+  if(units.length===1&&R.length===1){ const r=R[0]; $('#bz-add-name').value=nm(r); if(r.amount>0) $('#bz-add-amt').value=String(r.amount); if(r.date) $('#bz-add-date').value=isoToDmy(r.date); if(r.num) $('#bz-add-desc').value="צ'ק מס' "+r.num+(r.bank?' · בנק '+r.bank:'');
     BZ_ADD_CHQ=det(r); const miss=[!nm(r)&&(out?'שם הספק':'שם הלקוח'),!(r.amount>0)&&'סכום',!r.date&&'תאריך'].filter(Boolean);
     if(!miss.length){ bzAddSave(); toast(`הצ'ק נקרא ונשמר: ${nm(r)} · ₪${fmt(r.amount)} · ${fmtDate(r.date)}`); return; }
     st.innerHTML='<span class="pill warn">חסר: '+esc(miss.join(', '))+'</span> <span class="hint">משלימים בשדות למטה ולוחצים „שמירה”</span>'; return; }
@@ -4595,13 +4600,15 @@ async function imgBlob(f){ const url=URL.createObjectURL(f);
   try{ const im=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error('הדפדפן לא הצליח לפתוח את התמונה. שומרים אותה כ־JPG או PNG ומנסים שוב')); i.src=url; });
     const s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), cv=document.createElement('canvas'); cv.width=Math.round(im.naturalWidth*s); cv.height=Math.round(im.naturalHeight*s);
     cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.86)); } finally{ URL.revokeObjectURL(url); } }
-async function pdfPageBlob(f){ if(!window.pdfjsLib){ await loadScript(PDFJS+'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'; }
-  const pdf=await window.pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise, pg=await pdf.getPage(1), v0=pg.getViewport({scale:1}), sc=Math.min(3,1600/Math.max(v0.width,v0.height)), v=pg.getViewport({scale:sc});
+async function pdfPages(f){ if(!window.pdfjsLib){ await loadScript(PDFJS+'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'; }
+  const pdf=await window.pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise, out=[]; for(let i=1;i<=Math.min(pdf.numPages,30);i++) out.push(await pdfPageBlob(null,pdf,i)); return out; }
+async function pdfPageBlob(f,pdf0,no){ if(!window.pdfjsLib){ await loadScript(PDFJS+'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'; }
+  const pdf=pdf0||await window.pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise, pg=await pdf.getPage(no||1), v0=pg.getViewport({scale:1}), sc=Math.min(3,1600/Math.max(v0.width,v0.height)), v=pg.getViewport({scale:sc});
   const cv=document.createElement('canvas'); cv.width=Math.round(v.width); cv.height=Math.round(v.height); await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise; return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.88)); }
 async function chqRead(f){ const sample=window.claude&&await window.claude.use('sample');
   if(!sample) throw new Error('קריאת צילום זמינה רק כשהדף פתוח מתוך claude.ai');
   const isPdf=/pdf$/i.test(f.type||'')||/\.pdf$/i.test(f.name||'');
-  let j=await sample.json(CHQIMG_PROMPT,{images:[isPdf?await pdfPageBlob(f):await imgBlob(f)]}); if(Array.isArray(j)) j=j[0];
+  let j=await sample.json(CHQIMG_PROMPT,{images:[f.__blob||(isPdf?await pdfPageBlob(f):await imgBlob(f))]}); if(Array.isArray(j)) j=j[0];
   if(!j||j.error) throw new Error('לא זיהיתי צ\'ק בתמונה');
   const s=v=>v==null?'':String(v).trim().slice(0,40), a=Math.abs(parseNum(j.amount));
   return {cust:s(j.cust).slice(0,60),payee:s(j.payee),amount:isNaN(a)?0:Math.round(a*100)/100,date:j.date?parseDate(j.date):null,num:s(j.num).replace(/\D/g,'').slice(0,12),bank:s(j.bank),branch:s(j.branch),account:s(j.account)}; }

@@ -448,6 +448,9 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
 .bz-gq{max-width:230px;min-width:150px}.bz-gst{margin:0 0 8px}
 .cc-txt tr.cc-hk td{background:rgba(107,79,187,.08)}.cc-txt tr.cc-hk:hover td{background:rgba(107,79,187,.15)}.cc-txt tr.cc-hk td:first-child{box-shadow:inset -3px 0 0 #6b4fbb}
 .cc-txt tr.hkh td{background:rgba(107,79,187,.04);font-size:13px}.pill.hk{background:#ece6fb;color:#4f3796}
+.crm-tbl td{vertical-align:top}.crm-chips{max-width:340px;white-space:normal}.pill.crm-buy{background:#e3f4ef;color:#145c4c;font-size:11.5px;margin:1px}.pill.crm-int{background:#fdf0dc;color:#8a5a12;font-size:11.5px;margin:1px}
+.crm-tbl tr.crm-det>td{background:var(--surface-2,#f6f8fa);padding:14px}.crm-card textarea{width:100%;min-height:52px}.crm-buys input,.crm-buys select{min-width:0;font-size:13px;padding:4px 6px}.crm-pbox{padding:12px 14px;margin-bottom:10px}.crm-prow{display:flex;gap:8px;align-items:center;padding:3px 0}.crm-prow input{max-width:260px}
+@media (max-width:700px){.crm-m{display:none}.crm-chips{max-width:none}}
 .chq-hist summary{cursor:pointer;padding:10px 4px;list-style:revert}.chq-hist[open] summary{margin-bottom:6px}
 .chq-scan{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px;border:1px dashed var(--bz-line,#cdd);border-radius:10px;margin-bottom:10px;background:var(--surface-2,#f6f8fa)}.chq-scan .status{flex-basis:100%}
 .rc-tbl2 tr.rc-grp td{background:var(--surface-2,#eef2f5);cursor:pointer;font-size:14px}
@@ -576,6 +579,7 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
     <div class="bz-grp" data-grp="flow"><button class="bz-it" data-bzg="flow" type="button" aria-expanded="false"><span class="chev" aria-hidden="true">▾</span>תחזית עסקית<svg width="24" height="24" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/></svg></button>
       <div class="bz-sub"><button class="bz-it" data-bz="fcov" type="button">סקירת תחזית</button><button class="bz-it" data-bz="half" type="button">תחזית חודשית</button><button class="bz-it" data-bz="daily" type="button">תזרים יומי</button><button class="bz-it" data-bz="recon" type="button">התאמות בנקים</button><button class="bz-it" data-bz="recur" type="button">תנועות קבועות</button></div></div>
     <button class="bz-it" data-bz="debts" type="button">חובות לקוחות<svg width="24" height="24" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h4"/></svg></button>
+    <button class="bz-it" data-bz="crm" type="button">ניהול לקוחות<svg width="24" height="24" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 4.5a3 3 0 010 6M21 20c0-2.6-1.6-4.5-3.8-5.2"/></svg></button>
     <button class="bz-it" data-bz="loans" type="button">הלוואות<svg width="24" height="24" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/></svg></button>
     <button class="bz-it" data-bz="clients" type="button">לקוחות וגיבוי<svg width="24" height="24" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></button>
   </nav>
@@ -619,6 +623,7 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
   <section class="panel" id="tab-ccexp" role="tabpanel" hidden><div id="bz-ccexp"></div></section>
   <section class="panel" id="tab-debts" role="tabpanel" hidden><div id="bz-debts"></div></section>
   <section class="panel" id="tab-loans" role="tabpanel" hidden><div id="bz-loans"></div></section>
+  <section class="panel" id="tab-crm" role="tabpanel" hidden><div id="bz-crm"></div></section>
   <section class="panel" id="tab-fcov" role="tabpanel" hidden><div id="bz-fcov"></div></section>
   <section class="panel" id="tab-expov" role="tabpanel" hidden><div id="bz-expov"></div></section>
   <section class="panel" id="tab-incov" role="tabpanel" hidden><div id="bz-incov"></div></section>
@@ -3547,8 +3552,8 @@ on('#sh-base-save','click',async()=>{
 /* ================= עיצוב חדש: מעטפת ומסכים ================= */
 var BK_DIR='';
 const bkSeg=()=>`<div class="bz-seg" role="group" aria-label="סינון תנועות">${[['all','הכל'],['in','זכות'],['out','חובה']].map(([v,l])=>`<button type="button" data-bkdir="${v}" aria-pressed="${(BK_DIR||'all')===v}">${l}</button>`).join('')}</div>`;
-const BZKEY='cashflow-bz', BZ_TITLES={loans:'הלוואות',cats:'קטגוריות',overview:'סקירה כללית',half:'תחזית חודשית',daily:'תזרים יומי',recon:'התאמות בנקים',recur:'תנועות קבועות',payees:'מוטבים',bank:'חשבונות בנק',cardcom:'פירוט מקארדקום',cheques:"צ'קים",ccexp:'כרטיסי אשראי',debts:'חובות לקוחות',expov:'סקירת הוצאות',incov:'סקירת הכנסות',fcov:'סקירת תחזית',clients:'לקוחות וגיבוי'};
-const BZ_NEW=new Set(['loans','cats','overview','daily','recon','recur','payees','cheques','ccexp','debts','expov','incov','fcov']);
+const BZKEY='cashflow-bz', BZ_TITLES={crm:'ניהול לקוחות',loans:'הלוואות',cats:'קטגוריות',overview:'סקירה כללית',half:'תחזית חודשית',daily:'תזרים יומי',recon:'התאמות בנקים',recur:'תנועות קבועות',payees:'מוטבים',bank:'חשבונות בנק',cardcom:'פירוט מקארדקום',cheques:"צ'קים",ccexp:'כרטיסי אשראי',debts:'חובות לקוחות',expov:'סקירת הוצאות',incov:'סקירת הכנסות',fcov:'סקירת תחזית',clients:'לקוחות וגיבוי'};
+const BZ_NEW=new Set(['crm','loans','cats','overview','daily','recon','recur','payees','cheques','ccexp','debts','expov','incov','fcov']);
 let BZ=false, BZ_TAB='overview';
 BZ=true; // העיצוב החדש אושר והוא העיצוב הקבוע, גם בקישור ללקוח
 const bzM=n=>{ const v=Math.round((+n||0)*100)/100, a=Math.abs(v), i=Math.floor(a), d=Math.round((a-i)*100); return (v<0?'-':'')+i.toLocaleString('he-IL')+'<small>.'+String(d).padStart(2,'0')+'</small>'; };
@@ -3592,7 +3597,7 @@ function bzGApply(t){ const q=(BZ_GQ[t]||'').trim(), panel=$('#tab-'+t); if(!pan
   let st=panel.querySelector('.bz-gst'); if(q){ if(!st){ st=document.createElement('div'); st.className='bz-gst hint'; panel.firstElementChild.prepend(st); } st.textContent=shown?`נמצאו ${shown} תוצאות לחיפוש „${q}”`:`לא נמצאו תוצאות לחיפוש „${q}”`; } else if(st) st.remove(); }
 document.addEventListener('input',e=>{ if(!e.target.classList||!e.target.classList.contains('bz-gq')) return; BZ_GQ[BZ_TAB]=e.target.value; bzGApply(BZ_TAB); });
 function bzRender(t){ if(!BZ) return; t=t||BZ_TAB;
-  try{ if(t==='overview') bzOverview(); else if(t==='daily') bzDaily(); else if(t==='recon') bzRecon(); else if(t==='recur') bzRecur(); else if(t==='payees') bzPayees(); else if(t==='cats') bzCats(); else if(t==='loans') bzLoans(); else if(t==='cheques') bzCheques(); else if(t==='ccexp') bzCcExp(); else if(t==='debts') bzDebts(); else if(t==='expov') bzExpOv(); else if(t==='incov') bzIncOv(); else if(t==='fcov') bzFcOv(); else if(t==='bank') bkTop(); else if(t==='cardcom') ccOrders(); }
+  try{ if(t==='overview') bzOverview(); else if(t==='daily') bzDaily(); else if(t==='recon') bzRecon(); else if(t==='recur') bzRecur(); else if(t==='payees') bzPayees(); else if(t==='cats') bzCats(); else if(t==='loans') bzLoans(); else if(t==='crm') bzCrm(); else if(t==='cheques') bzCheques(); else if(t==='ccexp') bzCcExp(); else if(t==='debts') bzDebts(); else if(t==='expov') bzExpOv(); else if(t==='incov') bzIncOv(); else if(t==='fcov') bzFcOv(); else if(t==='bank') bkTop(); else if(t==='cardcom') ccOrders(); }
   catch(err){ console.error(err); const el=$('#tab-'+t); if(el&&BZ_NEW.has(t)) el.firstElementChild.innerHTML='<div class="card"><b>משהו לא עבד בתצוגה הזו.</b><span class="hint">'+esc(err.message||'')+'</span></div>'; }
   try{ bzGSearch(t); }catch(e){}
   try{ recurEnsure(); fcSnapSoon(); }catch(e){}
@@ -4092,6 +4097,149 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   else if(b.dataset.lnskip){ l.skip=[...new Set([...(l.skip||[]),b.dataset.lnskip])]; toast('התשלום הוצא מההלוואה'); lnSave(); }
   else if(b.dataset.lnunskip){ l.skip=[]; lnSave(); }
   else if(b.dataset.lnkw){ l.kw=b.dataset.lnkw; lnSave(); } });
+
+/* ======================= ניהול לקוחות =======================
+   כל לקוחה = מסמך crm/<מזהה> עם ck (הלקוח במשרד). רכישות (buys), תשלומים (pays), מתעניינת ב… (interests).
+   חוב של רכישה: debt אם נרשם, אחרת סכום פחות ששולם (כשידוע). רשימת המוצרים = c.products (משותפת לסקירת ההכנסות). */
+let CRM=[], CRM_SUB=false, CRM_Q='', CRM_P='', CRM_S='all', CRM_OPEN='', CRM_N=150, CRM_PBOX=false;
+const crmDebt=b=>b.debt!=null&&b.debt!==''?+b.debt||0:(b.paid!=null&&b.paid!==''&&+b.amount?Math.max(0,(+b.amount||0)-(+b.paid||0)):null);
+const crmPaid=b=>b.paid!=null&&b.paid!==''?+b.paid||0:null;
+const crmOf=()=>{ const ck=DB&&DB.current; return CRM.filter(x=>x.ck===ck); };
+const crmPhone=v=>{ let d=String(v||'').replace(/\D/g,''); if(d.startsWith('972')) d='0'+d.slice(3); if(d.length===9&&d[0]==='5') d='0'+d; return d.length===10?d.slice(0,3)+'-'+d.slice(3):d; };
+const crmKeys=x=>{ const K=[]; const p=String(x.phone||'').replace(/\D/g,''); if(p.length>=9) K.push('p:'+p.replace(/^972/,'0').replace(/^(5)/,'0$1')); [x.email,x.email2].forEach(e=>{ e=String(e||'').trim().toLowerCase(); if(e.includes('@')) K.push('e:'+e); }); const n=String(x.name||'').replace(/[\s\-"'׳״\[\]()]/g,''); if(!K.length&&n) K.push('n:'+n); return K; };
+async function crmInit(){ if(VIEW||CRM_SUB) return; const db=await realDb(); if(!db) return; CRM_SUB=true;
+  let first=true; db.collection('crm').onSnapshot(sn=>{ CRM=sn.docs.map(d=>({_id:d.id,...d.data()})).filter(x=>!x._id.startsWith('_')); if(first){ first=false; crmSeed(db,sn.docs.map(d=>d.id)); } if(CRM_SEEDING) return; crmProdsSync(); if(BZ&&BZ_TAB==='crm') crmRenderSoon(); }); }
+let CRM_SEEDING=false; function crmRenderSoon(){ clearTimeout(crmRenderSoon.t); crmRenderSoon.t=setTimeout(()=>{ const a=document.activeElement; if(a&&a.closest&&a.closest('#tab-crm')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; bzRender(); },200); }
+// ייבוא חד־פעמי של רשימת הנרשמות („נרשמות קורסים” מהדרייב) ללקוח יעל פיינגולד. מסמן crm/_seed_<ck> כדי שלא ירוץ שוב
+const CRM_SEED={ck:'7ptm9gtp',asset:'e8b24070f1606f10e30b13fa4cef38a2'};
+async function crmSeed(db,ids){ if(VIEW||ids.includes('_seed_'+CRM_SEED.ck)) return; const st=()=>$('#crm-st');
+  try{ const r=await fetch('/_blob/'+CRM_SEED.asset); if(!r.ok) return; const D=await r.json(), K=Object.keys(D).filter(k=>!ids.includes(k)); let n=0;
+    CRM_SEEDING=true; BZ_MSG.crm='<span class="pill warn">מכניסה את רשימת הנרשמות מהקובץ…</span>'; if(st()) st().innerHTML=BZ_MSG.crm;
+    // 8 כתיבות במקביל. אם הדף נסגר באמצע, בפעם הבאה ממשיכים מאיפה שנעצר (מסמכים קיימים לא נכתבים שוב)
+    let i=0; const work=async()=>{ while(i<K.length){ const k=K[i++]; try{ await db.doc('crm/'+k).set(D[k]); n++; }catch(e){} if(n%25===0&&st()) st().innerHTML=`<span class="pill warn">מכניסה את רשימת הנרשמות: ${n} מתוך ${K.length}…</span>`; } };
+    await Promise.all([...Array(8)].map(work));
+    await db.doc('crm/_seed_'+CRM_SEED.ck).set({at:new Date().toISOString(),n:Object.keys(D).length}); CRM_SEEDING=false; crmProdsSync();
+    BZ_MSG.crm=`<span class="pill good">✓ נכנסו ${Object.keys(D).length} לקוחות ומתעניינות מהקובץ „נרשמות קורסים”</span>`; if(BZ&&BZ_TAB==='crm') bzRender(); }catch(e){ CRM_SEEDING=false; } }
+async function crmPut(x){ const db=await realDb(); if(!db){ toast('אין חיבור לשמירה'); return; } const {_id,...o}=x; o.updated=new Date().toISOString(); await db.doc('crm/'+_id).set(o); }
+async function crmDel(x){ const db=await realDb(); if(db) await db.doc('crm/'+x._id).delete(); CRM=CRM.filter(q=>q!==x); }
+const crmNew=(o)=>({_id:(DB.current||'x')+'-c'+uid(),ck:DB.current,name:'',phone:'',email:'',email2:'',address:'',business:'',field:'',source:'',notes:'',status:'customer',buys:[],interests:[],pays:[],created:todayIsoF(),...o});
+// מוצרים שמופיעים ברכישות נכנסים לרשימת המוצרים, כדי שאפשר יהיה לסנן לפיהם ולעדכן אותם
+function crmProdsSync(){ const c=cur(); if(!c) return; c.products=c.products||[]; let ch=false; crmOf().forEach(x=>(x.buys||[]).forEach(b=>{ if(b.product&&!c.products.includes(b.product)){ c.products.push(b.product); ch=true; } })); if(ch) saveSoon(); }
+const crmProdLabel=b=>(b.product||'')+(b.cycle?' '+b.cycle:'');
+function crmRowText(x){ return [x.name,x.phone,x.email,x.email2,x.address,x.business,x.field,x.source,x.notes,...(x.buys||[]).map(b=>crmProdLabel(b)+' '+(b.pstat||'')+' '+(b.method||'')),...(x.interests||[])].join(' '); }
+function crmTotals(x){ let amt=0,paid=0,debt=0,unk=0; (x.buys||[]).forEach(b=>{ amt+=+b.amount||0; const p=crmPaid(b); if(p!=null) paid+=p; const d=crmDebt(b); if(d==null){ if(+b.amount) unk++; } else debt+=d; }); return {amt,paid,debt,unk}; }
+// תשלומים מקארדקום שמתאימים ללקוחה (לפי שם), להצגה בהיסטוריה
+function crmCc(c,x){ const k=custKey(x.name||''); if(!k||k.length<3) return []; return (c.ccTx||[]).filter(t=>custKey(t.name)===k).map(t=>({d:t.d,amt:t.amt,note:(t.product||t.type||'')+(t.hk?' · הו״ק':''),src:'קארדקום'})); }
+function bzCrm(){ const el=$('#bz-crm'), c=cur(); if(!c){ el.innerHTML=bzNoData(); return; } crmInit(); c.products=c.products||[];
+  const P=[...c.products].sort((a,b)=>a.localeCompare(b,'he'));
+  $('#bz-hx').innerHTML=`<input type="search" id="crm-q" style="max-width:230px;min-width:150px" placeholder="חיפוש: שם, טלפון, מוצר, ‎>5000" value="${esc(CRM_Q)}" aria-label="חיפוש לקוחות" title="כמה מילים יחד · טלפון או מייל · סכום ‎>5000 · ‎-מילה כדי להוציא">
+   <select id="crm-p" aria-label="סינון לפי מוצר"><option value="">כל המוצרים</option>${P.map(p=>`<option${CRM_P===p?' selected':''}>${esc(p)}</option>`).join('')}</select>
+   <select id="crm-s" aria-label="סינון לפי סטטוס">${[['all','כולן'],['customer','לקוחות'],['lead','מתעניינות'],['debt','עם חוב']].map(([v,l])=>`<option value="${v}"${CRM_S===v?' selected':''}>${l}</option>`).join('')}</select>`
+   +(VIEW?'':`<button class="btn primary" type="button" id="crm-add">+ לקוחה חדשה</button><button class="btn" type="button" id="crm-pbtn">רשימת מוצרים</button><button class="btn" type="button" id="crm-tpl" title="קובץ אקסל ריק עם העמודות הנכונות">הורדת תבנית</button><label class="btn" for="crm-file" title="אקסל או CSV, אפשר כמה לשוניות. לקוחה קיימת (לפי טלפון, מייל או שם) מתעדכנת ולא נכנסת פעמיים">העלאת קובץ לקוחות</label><input type="file" id="crm-file" accept=".xlsx,.xls,.csv" hidden><button class="btn ghost" type="button" id="crm-exp">ייצוא לאקסל</button>`);
+  const all=crmOf(), q=CRM_Q.trim();
+  const L=all.filter(x=>(!CRM_P||(x.buys||[]).some(b=>b.product===CRM_P)||(x.interests||[]).some(i=>i.startsWith(CRM_P)))
+    &&(CRM_S==='all'||(CRM_S==='debt'?crmTotals(x).debt>0:x.status===CRM_S))&&(!q||smartMatch(crmRowText(x),q,(x.buys||[]).map(b=>+b.amount||0))))
+    .sort((a,b)=>String(a.name).localeCompare(String(b.name),'he'));
+  const T=L.map(crmTotals), sAmt=sum(T.map(t=>t.amt)), sDebt=sum(T.map(t=>t.debt)), nUnk=T.filter(t=>t.unk).length;
+  const cust=all.filter(x=>x.status==='customer').length, leads=all.length-cust;
+  const pbox=CRM_PBOX&&!VIEW?`<div class="bz-box crm-pbox"><div class="bz-sec"><h2 style="font-size:16px">רשימת המוצרים</h2><span class="hint">משמשת בכרטיסי הלקוחות, בסינון ובסקירת ההכנסות. שינוי שם מתעדכן בכל הרכישות</span></div>
+     ${P.map(p=>{ const n=all.filter(x=>(x.buys||[]).some(b=>b.product===p)).length; return `<div class="crm-prow"><input data-crmprod="${esc(p)}" value="${esc(p)}" maxlength="60" aria-label="שם המוצר"><span class="hint">${n} לקוחות</span><button class="btn ghost xs danger" type="button" data-crmpdel="${esc(p)}"${n?' title="יש לקוחות עם המוצר הזה. המוצר יימחק מהרשימה, והרכישות שלהן יישארו"':''}>מחיקה</button></div>`; }).join('')}
+     <form class="actions" id="crm-padd" style="margin-top:8px"><input name="n" placeholder="שם מוצר חדש" maxlength="60" required aria-label="שם מוצר חדש"><button class="btn sm" type="submit">+ הוספת מוצר</button></form></div>`:'';
+  const chips=x=>[...(x.buys||[]).map(b=>`<span class="pill crm-buy">${esc(crmProdLabel(b))}</span>`),...(x.interests||[]).map(i=>`<span class="pill crm-int" title="מתעניינת">${esc(i)}</span>`)].join(' ');
+  const rows=L.slice(0,CRM_N).map((x,i)=>{ const t=T[i], open=CRM_OPEN===x._id;
+    return `<tr class="clk${open?' open':''}" data-crmrow="${esc(x._id)}" tabindex="0" aria-expanded="${open}"><td><span aria-hidden="true">${open?'▾':'▸'}</span> <b>${esc(x.name||'ללא שם')}</b>${x.status==='lead'?' <span class="pill warn" style="font-size:11px">מתעניינת</span>':''}</td><td dir="ltr" style="text-align:right">${esc(x.phone||'')}</td><td class="crm-m">${esc(x.email||'')}</td><td class="crm-chips">${chips(x)}</td><td class="n">${t.amt?bzM(t.amt):''}</td><td class="n in">${t.paid?bzM(t.paid):''}</td><td class="n">${t.debt>0?`<b class="bz-neg">${bzM(t.debt)}</b>`:t.unk?'<span class="hint" title="אין מספיק מידע על התשלום">לבדיקה</span>':(t.amt?'<span class="pill good" style="font-size:11px">אין</span>':'')}</td></tr>`
+     +(open?`<tr class="crm-det"><td colspan="7">${crmCard(c,x,P)}</td></tr>`:''); }).join('');
+  el.innerHTML=`<div class="bz-sum"><div><span>לקוחות</span><b>${cust}</b><span class="hint">${leads} מתעניינות</span></div><div><span>סך הרכישות${L.length<all.length?' (בסינון)':''}</span><b class="bz-pos">${bzS(sAmt)}</b></div><div><span>חובות פתוחים</span><b class="${sDebt?'bz-neg':''}">${bzS(sDebt)}</b><span class="hint">${nUnk?nUnk+' לקוחות לבדיקה':''}</span></div><div><span>מוצגות</span><b>${L.length}</b><span class="hint">מתוך ${all.length}</span></div></div>
+   ${pbox}<div class="status" id="crm-st">${BZ_MSG.crm||''}</div>
+   <div class="tscroll bz-box"><table class="bz-tbl crm-tbl"><thead><tr><th>שם</th><th>טלפון</th><th class="crm-m">מייל</th><th>מוצרים</th><th class="n">סכום</th><th class="n">שולם</th><th class="n">חוב</th></tr></thead><tbody>
+   ${rows||`<tr><td colspan="7" class="hint">${all.length?'לא נמצאו לקוחות לסינון הזה':'עוד אין לקוחות. מוסיפים ב„+ לקוחה חדשה” או מעלים קובץ'}</td></tr>`}</tbody></table></div>
+   ${L.length>CRM_N?`<div class="actions" style="justify-content:center;margin-top:8px"><button class="btn" type="button" id="crm-more">הצגת עוד (${L.length-CRM_N})</button></div>`:''}
+   <p class="hint" style="margin:6px 4px 0">לוחצים על לקוחה כדי לראות ולערוך את כל הפרטים, הרכישות והתשלומים. „לבדיקה” = יש רכישה בלי מידע ברור אם שולמה.</p>`; }
+function crmCard(c,x,P){ const ro=VIEW, F=(f,l,type)=>`<label class="ln-f"><span>${l}</span>${ro?`<b>${esc(x[f]||'—')}</b>`:type==='ta'?`<textarea data-crmf="${f}" rows="2" maxlength="2000">${esc(x[f]||'')}</textarea>`:`<input data-crmf="${f}" value="${esc(x[f]||'')}" maxlength="150"${type?` type="${type}"`:''}>`}</label>`;
+  const cc=crmCc(c,x), pays=[...(x.pays||[]).map(p=>({...p,src:'ידני'})),...cc].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+  return `<div class="crm-card" data-cid="${esc(x._id)}">
+   <div class="ln-grid">${F('name','שם')}${F('phone','טלפון','tel')}${F('email','מייל','email')}${F('email2','מייל נוסף','email')}${F('address','כתובת')}${F('business','שם העסק')}${F('field','תחום')}${F('source','דרך מי הגיעה')}
+    ${ro?'':`<label class="ln-f"><span>סטטוס</span><select data-crmf="status"><option value="customer"${x.status==='customer'?' selected':''}>לקוחה</option><option value="lead"${x.status==='lead'?' selected':''}>מתעניינת</option></select></label>`}</div>
+   <div style="margin-top:8px">${F('notes','הערות','ta')}</div>
+   ${(x.interests||[]).length?`<p class="hint" style="margin:6px 0">מתעניינת ב: ${x.interests.map(i=>`<span class="pill crm-int">${esc(i)}</span>${ro?'':` <button class="bz-link" type="button" data-crmidel="${esc(i)}" aria-label="הסרה">✕</button>`}`).join(' ')}</p>`:''}
+   <div class="bz-sec" style="margin-top:10px"><h2 style="font-size:16px">רכישות</h2></div>
+   <div class="tscroll"><table class="bz-tbl crm-buys"><thead><tr><th>מוצר</th><th>מחזור</th><th class="n">סכום</th><th class="n">שולם</th><th class="n">חוב</th><th>סטטוס תשלום</th><th>אמצעי תשלום</th><th>תאריך</th>${ro?'':'<th></th>'}</tr></thead><tbody>
+    ${(x.buys||[]).map(b=>{ const d=crmDebt(b); return ro?`<tr><td>${esc(b.product)}</td><td>${esc(b.cycle||'')}</td><td class="n">${bzM(+b.amount||0)}</td><td class="n">${crmPaid(b)==null?'':bzM(crmPaid(b))}</td><td class="n">${d==null?'':bzM(d)}</td><td>${esc(b.pstat||'')}</td><td>${esc(b.method||'')}</td><td>${b.date?fmtDate(b.date):''}</td></tr>`
+      :`<tr data-bid="${esc(b.id)}"><td><select data-crmb="product"><option value=""></option>${[...new Set([...P,b.product].filter(Boolean))].map(p=>`<option${b.product===p?' selected':''}>${esc(p)}</option>`).join('')}</select></td><td><input data-crmb="cycle" value="${esc(b.cycle||'')}" maxlength="20" style="width:70px"></td><td><input data-crmb="amount" inputmode="decimal" value="${b.amount||''}" style="width:90px"></td><td><input data-crmb="paid" inputmode="decimal" value="${crmPaid(b)==null?'':b.paid}" style="width:90px" placeholder="לא ידוע"></td><td class="n">${d==null?'<span class="hint">—</span>':d>0?`<b class="bz-neg">${bzM(d)}</b>`:'0'}<input data-crmb="debt" inputmode="decimal" value="${b.debt==null?'':b.debt}" placeholder="אוטומטי" title="משאירים ריק לחישוב אוטומטי (סכום פחות שולם)" style="width:80px;display:block;margin-top:2px"></td><td><input data-crmb="pstat" value="${esc(b.pstat||'')}" maxlength="200"></td><td><input data-crmb="method" value="${esc(b.method||'')}" maxlength="200"></td><td><input data-crmb="date" type="date" value="${esc(b.date||'')}"></td><td><button class="btn ghost xs danger" type="button" data-crmbdel="${esc(b.id)}">מחיקה</button></td></tr>`; }).join('')||'<tr><td colspan="9" class="hint">אין רכישות</td></tr>'}
+   </tbody></table></div>${ro?'':`<div class="actions" style="margin-top:6px"><button class="btn sm" type="button" data-crmbadd="1">+ רכישה</button></div>`}
+   <div class="bz-sec" style="margin-top:12px"><h2 style="font-size:16px">היסטוריית תשלומים</h2><span class="hint">${pays.length} תשלומים · ${bzS(sum(pays.map(p=>+p.amt||0)))}${cc.length?' · כולל '+cc.length+' מקארדקום':''}</span></div>
+   <div class="tscroll"><table class="bz-tbl"><thead><tr><th>תאריך</th><th class="n">סכום</th><th>פירוט</th><th>מקור</th>${ro?'':'<th></th>'}</tr></thead><tbody>
+    ${pays.map(p=>`<tr><td>${p.d?fmtDate(p.d):''}</td><td class="n in">${bzM(+p.amt||0)}</td><td>${esc(p.note||'')}</td><td>${esc(p.src)}</td>${ro?'':`<td>${p.id?`<button class="btn ghost xs danger" type="button" data-crmpaydel="${esc(p.id)}">מחיקה</button>`:''}</td>`}</tr>`).join('')||'<tr><td colspan="5" class="hint">אין תשלומים רשומים</td></tr>'}
+   </tbody></table></div>
+   ${ro?'':`<form class="actions" data-crmpay="1" style="margin-top:6px"><input name="d" type="date" value="${todayIsoF()}" aria-label="תאריך"><input name="a" inputmode="decimal" placeholder="סכום" required style="max-width:110px" aria-label="סכום"><input name="n" placeholder="פירוט (למשל: אשראי, תשלום 2 מתוך 10)" maxlength="80" aria-label="פירוט" style="max-width:260px"><button class="btn sm" type="submit">+ תשלום</button><span style="flex:1"></span><button class="btn ghost xs danger" type="button" data-crmdel="1">מחיקת הלקוחה</button></form>`}
+  </div>`; }
+const crmCur=el=>{ const id=el.closest('[data-cid]')&&el.closest('[data-cid]').dataset.cid; return CRM.find(x=>x._id===id); };
+function crmLater(x){ clearTimeout(crmLater.t); crmLater.t=setTimeout(()=>{ crmPut(x).catch(e=>toast('השמירה נכשלה: '+(e&&e.message||''))); },250); }
+document.addEventListener('input',e=>{ const t=e.target; if(t.id==='crm-q'){ CRM_Q=t.value; CRM_N=150; clearTimeout(window.__crmq); window.__crmq=setTimeout(()=>{ bzRender(); const i=$('#crm-q'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },250); } });
+document.addEventListener('change',e=>{ const t=e.target; if(!t) return;
+  if(t.id==='crm-p'){ CRM_P=t.value; CRM_N=150; bzRender(); return; } if(t.id==='crm-s'){ CRM_S=t.value; CRM_N=150; bzRender(); return; }
+  if(t.id==='crm-file'&&t.files&&t.files[0]){ const f=t.files[0]; t.value=''; crmImport(f); return; }
+  if(t.dataset&&t.dataset.crmprod!=null){ crmProdRename(t.dataset.crmprod,t.value.trim()); return; }
+  if(t.dataset&&t.dataset.crmf){ const x=crmCur(t); if(!x) return; const f=t.dataset.crmf, v=t.value.trim(); x[f]=f==='phone'?crmPhone(v):v.slice(0,f==='notes'?2000:150); crmLater(x); if(f==='name'||f==='status') setTimeout(()=>bzRender(),300); return; }
+  if(t.dataset&&t.dataset.crmb){ const x=crmCur(t), id=t.closest('[data-bid]').dataset.bid, b=x&&(x.buys||[]).find(q=>q.id===id); if(!b) return; const f=t.dataset.crmb, v=t.value.trim();
+    if(f==='amount'||f==='paid'||f==='debt'){ if(v==='') b[f]=f==='amount'?0:null; else { const n=parseNum(v); if(isNaN(n)){ toast('סכום לא תקין'); return; } b[f]=Math.round(n*100)/100; } } else b[f]=v.slice(0,200);
+    if(x.status!=='customer'&&f==='product'&&v) x.status='customer'; crmLater(x); setTimeout(()=>bzRender(),300); } });
+document.addEventListener('keydown',e=>{ if(e.key!=='Enter') return; const r=e.target.closest&&e.target.closest('[data-crmrow]'); if(r&&e.target===r){ e.preventDefault(); r.click(); } });
+document.addEventListener('submit',e=>{ const f=e.target; if(f.id==='crm-padd'){ e.preventDefault(); const c=cur(), n=f.n.value.trim().slice(0,60); if(!n) return; c.products=c.products||[]; if(c.products.includes(n)){ toast('המוצר כבר ברשימה'); return; } c.products.push(n); save(); toast('המוצר נוסף'); bzRender(); return; }
+  if(f.dataset&&f.dataset.crmpay){ e.preventDefault(); const x=crmCur(f); if(!x) return; const a=parseNum(f.a.value); if(!(a>0)){ toast('סכום'); return; } x.pays=x.pays||[]; x.pays.push({id:uid(),d:f.d.value||todayIsoF(),amt:Math.round(a*100)/100,note:f.n.value.trim().slice(0,80)}); crmPut(x); toast('התשלום נוסף'); bzRender(); } });
+document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('#crm-add,#crm-pbtn,#crm-tpl,#crm-exp,#crm-more,[data-crmrow],[data-crmbadd],[data-crmbdel],[data-crmpaydel],[data-crmdel],[data-crmpdel],[data-crmidel]'); if(!b||BZ_TAB!=='crm') return;
+  if(b.dataset.crmrow){ if(e.target.closest('input,select,button,a,textarea')) return; CRM_OPEN=CRM_OPEN===b.dataset.crmrow?'':b.dataset.crmrow; bzRender(); return; }
+  if(b.id==='crm-add'){ const x=crmNew({name:'לקוחה חדשה'}); CRM.push(x); CRM_OPEN=x._id; CRM_Q=''; CRM_P=''; CRM_S='all'; await crmPut(x); bzRender(); setTimeout(()=>{ const i=$(`[data-cid="${x._id}"] [data-crmf="name"]`); if(i){ i.scrollIntoView({block:'center'}); i.focus(); i.select(); } },120); return; }
+  if(b.id==='crm-pbtn'){ CRM_PBOX=!CRM_PBOX; bzRender(); return; }
+  if(b.id==='crm-tpl'){ crmXlsx('תבנית לקוחות.xlsx',[CRM_HDR]); return; }
+  if(b.id==='crm-exp'){ crmXlsx('לקוחות.xlsx',[CRM_HDR,...crmOf().flatMap(x=>{ const base=[x.name,x.phone,x.email,x.email2,x.address,x.business,x.field,x.source,x.status==='lead'?'מתעניינת':'לקוחה',x.notes]; const B=x.buys&&x.buys.length?x.buys:[{}]; return B.map(b=>[...base,b.product||'',b.cycle||'',b.amount||'',crmPaid(b)??'',crmDebt(b)??'',b.pstat||'',b.method||'',b.date||'']); })]); return; }
+  if(b.id==='crm-more'){ CRM_N+=300; bzRender(); return; }
+  if(b.dataset.crmpdel){ const c=cur(); if(!armed(b,'למחוק? לחצו שוב')) return; c.products=(c.products||[]).filter(p=>p!==b.dataset.crmpdel); save(); bzRender(); return; }
+  const x=crmCur(b); if(!x) return;
+  if(b.dataset.crmbadd){ x.buys=x.buys||[]; x.buys.push({id:uid(),product:CRM_P||'',cycle:'',amount:0,paid:null,debt:null,pstat:'',method:'',date:todayIsoF()}); x.status='customer'; await crmPut(x); bzRender(); }
+  else if(b.dataset.crmbdel){ if(!armed(b,'למחוק? לחצו שוב')) return; x.buys=(x.buys||[]).filter(q=>q.id!==b.dataset.crmbdel); await crmPut(x); bzRender(); }
+  else if(b.dataset.crmpaydel){ if(!armed(b,'למחוק? לחצו שוב')) return; x.pays=(x.pays||[]).filter(q=>q.id!==b.dataset.crmpaydel); await crmPut(x); bzRender(); }
+  else if(b.dataset.crmidel){ x.interests=(x.interests||[]).filter(q=>q!==b.dataset.crmidel); await crmPut(x); bzRender(); }
+  else if(b.dataset.crmdel){ if(!armed(b,'למחוק את הלקוחה וכל הפרטים שלה? לחצו שוב')) return; await crmDel(x); CRM_OPEN=''; toast('הלקוחה נמחקה'); bzRender(); } });
+async function crmProdRename(old,nw){ const c=cur(); if(!nw||nw===old) return bzRender(); if((c.products||[]).includes(nw)){ toast('כבר יש מוצר בשם הזה'); return bzRender(); }
+  c.products=(c.products||[]).map(p=>p===old?nw:p); save(); const L=crmOf().filter(x=>(x.buys||[]).some(b=>b.product===old)); for(const x of L){ x.buys.forEach(b=>{ if(b.product===old) b.product=nw; }); await crmPut(x); }
+  if(CRM_P===old) CRM_P=nw; toast(`השם עודכן${L.length?' ב־'+L.length+' לקוחות':''}`); bzRender(); }
+const CRM_HDR=['שם','טלפון','מייל','מייל נוסף','כתובת','שם העסק','תחום','דרך מי הגיעה','סטטוס','הערות','מוצר','מחזור','סכום','שולם','חוב','סטטוס תשלום','אמצעי תשלום','תאריך תשלום'];
+async function crmXlsx(name,aoa){ try{ const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=aoa[0].map((h,i)=>({wch:i<3?18:14})); const wb=XLSX.utils.book_new(); wb.Workbook={Views:[{RTL:true}]}; XLSX.utils.book_append_sheet(wb,ws,'לקוחות');
+    const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); const dl=window.claude?await window.claude.use('downloads'):null;
+    if(dl){ try{ await dl.save({filename:name,data:blob}); return; }catch(e){ if(e&&e.code&&e.code!=='rejected_extension') return; } }
+    const u=URL.createObjectURL(blob), a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }catch(e){ toast('ההורדה לא הצליחה: '+(e&&e.message||'')); } }
+// ייבוא: כל לשונית בקובץ. שם הלשונית = המוצר (אם אין עמודת מוצר). לשונית „מתעניינות” = מתעניינות. לקוחה קיימת מתעדכנת
+const CRM_COLS=[['name',/^שם(\s*(פרטי|מלא|הלקוח(ה)?))?:?$/],['family',/^(שם\s*)?משפחה$/],['phone',/^(נייד|ניד|טלפון|פלאפון|נייד:)/],['email',/^(מייל|מיל|אימייל|דוא"?ל|email)/i],['email2',/מייל\s*(נוסף|ל(קורס|תוכנית|תכנית))|מייל\s*כניסה/],
+ ['address',/^כתובת|עיר/],['business',/^(שם\s*)?(ה)?עסק$/],['field',/^(תחום|מקצוע)$/],['source',/דרך\s*מי|^מקור$/],['status',/^סטטוס$/],['notes',/^הערות|^פרוט/],['product',/^(מוצר|רכשה|תוכנית)$/],['cycle',/^מחזור$/],
+ ['amount',/^(סכום|עלות|מחיר)/],['paid',/^שולם\??$/],['debt',/^(חוב|נותר\s*לתשלום|יתרה)/],['pstat',/סטטוס\s*תשלום/],['method',/אמצעי\s*תשלום|צורת\s*תשלום/],['date',/תאריך/]];
+function crmSheetProd(n){ n=String(n||'').trim().replace(/^(מתע?נ?יי?נות|מתעניינות)\s*(ל(קורס)?|קורס)?\s*-?\s*/,'').trim(); if(/^\d+$/.test(n)) return ['מחזור',n]; if(/^(sheet|גיליון|לקוחות|תבנית)\s*\d*$/i.test(n)) return null; let m;
+  if((m=n.match(/^(?:נרשמו סופית|חילוץ)\s*(\d+)(.*)$/))) return ['חילוץ',(m[1]+' '+m[2].replace('נרשמו','')).trim()];
+  if((m=n.match(/^(.*?)\s*(?:מחזור\s*)?(\d+)\s*-?$/))&&m[1].trim()) return [m[1].trim().replace(/-$/,'').trim(),m[2]]; return [n,'']; }
+async function crmImport(f){ const st=$('#crm-st'); if(!window.XLSX&&!/\.csv$/i.test(f.name)){ toast('קריאת אקסל לא זמינה כרגע'); return; }
+  const PR=progress(st,'קוראת את הקובץ…',8); let sheets=[];
+  try{ if(/\.csv$/i.test(f.name)) sheets=[['',await fileRows(f)]]; else { const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}); sheets=wb.SheetNames.filter(n=>!/גאנט|סטטוסים/.test(n)).map(n=>[n,XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})]); } }catch(e){ PR.end(); st.innerHTML='<span class="pill crit">לא הצלחתי לקרוא את הקובץ</span>'; return; }
+  const all=crmOf(), idx={}; all.forEach(x=>crmKeys(x).forEach(k=>idx[k]=x)); const touched=new Set(); let nNew=0,nUpd=0,nBuy=0;
+  const tx=v=>v==null?'':v instanceof Date?v.toISOString().slice(0,10):String(v).replace(/\s+/g,' ').trim();
+  for(const [sn,rows] of sheets){ let h=-1, m={};
+    for(let i=0;i<Math.min(rows.length,20);i++){ const L=(rows[i]||[]).map(tx); if(L.some(c=>CRM_COLS[0][1].test(c))&&L.some(c=>/^(נייד|ניד|טלפון|פלאפון|מייל|מיל|אימייל|מוצר|סכום|עלות)/i.test(c))){ h=i; const used=new Set(); CRM_COLS.forEach(([k,re])=>{ const j=L.findIndex((c,jj)=>c&&!used.has(jj)&&re.test(c)); if(j>=0){ m[k]=j; used.add(j); } }); break; } }
+    if(h<0) continue; const sp=crmSheetProd(sn), lead=/מתע?נ?יי?נות|מתעניינ/.test(sn);
+    for(const r of rows.slice(h+1)){ const g=k=>m[k]==null?'':tx(r[m[k]]); let name=g('name'); const fam=g('family'); if(fam&&!name.includes(fam)) name=(name+' '+fam).trim();
+      const o={name,phone:crmPhone(g('phone')),email:g('email').toLowerCase(),email2:g('email2')}; if(!o.name&&!o.email&&!o.phone) continue; if(/^(סה"?כ|סך הכל)/.test(o.name)||o.name.endsWith(':')) continue;
+      let x=crmKeys(o).map(k=>idx[k]).find(Boolean); if(!x){ x=crmNew({name:o.name||o.email||o.phone,status:lead?'lead':'customer'}); CRM.push(x); all.push(x); nNew++; } else if(!touched.has(x._id)) nUpd++;
+      crmKeys(o).forEach(k=>idx[k]=x); touched.add(x._id);
+      ['name','phone','email','email2','address','business','field','source'].forEach(k=>{ const v=k in o?o[k]:g(k); if(v&&!x[k]) x[k]=String(v).slice(0,150); }); const nt=g('notes'); if(nt&&!String(x.notes||'').includes(nt)) x.notes=((x.notes?x.notes+' | ':'')+nt).slice(0,2000);
+      const stt=g('status'); if(/מתעניינ/.test(stt)) x.status=x.buys&&x.buys.length?x.status:'lead';
+      const prod=g('product')||(sp&&sp[0])||'', cyc=g('cycle')||(sp&&!g('product')?sp[1]:''); if(!prod) continue;
+      if(lead||/מתעניינ/.test(stt)){ const it=(prod+' '+cyc).trim(); x.interests=x.interests||[]; if(!x.interests.includes(it)) x.interests.push(it); continue; }
+      x.status='customer'; x.buys=x.buys||[]; const amt=parseNum(g('amount')), pd=g('paid'), db=g('debt'), date=parseDate(g('date'))||'';
+      if(x.buys.some(b=>b.product===prod&&String(b.cycle||'')===String(cyc||'')&&(+b.amount||0)===(isNaN(amt)?0:amt))) continue;
+      x.buys.push({id:uid(),product:prod,cycle:cyc,amount:isNaN(amt)?0:Math.round(amt*100)/100,paid:pd===''?null:(isNaN(parseNum(pd))?null:parseNum(pd)),debt:db===''?null:(isNaN(parseNum(db))?null:parseNum(db)),pstat:g('pstat').slice(0,200),method:g('method').slice(0,200),date}); nBuy++; } }
+  PR.end(); if(!touched.size){ st.innerHTML='<span class="pill warn">לא נמצאו לקוחות בקובץ</span> <span class="hint">צריכה להיות שורת כותרות עם „שם” ו„טלפון” או „מייל”. אפשר להוריד את התבנית ולהעתיק אליה.</span>'; return; }
+  const PR2=progress(st,`שומרת ${touched.size} לקוחות…`,Math.max(4,touched.size/40)); let fail=0;
+  for(const x of CRM.filter(q=>touched.has(q._id))){ try{ await crmPut(x); }catch(e){ fail++; } } PR2.end(); crmProdsSync();
+  BZ_MSG.crm=`<span class="pill good">✓ נקלטו ${touched.size} לקוחות</span> <span class="hint">${nNew} חדשות, ${nUpd} עודכנו, ${nBuy} רכישות נוספו${fail?' · '+fail+' לא נשמרו':''}</span>`; toast(`נקלטו ${touched.size} לקוחות`); bzRender(); }
+
 function bzPayees(){ const el=$('#bz-payees'), c=cur(); if(!c||!(c.tx||[]).length){ el.innerHTML=bzNoData('אין עדיין תנועות בנק ללקוח הזה.'); return; }
   $('#bz-hx').innerHTML=`<label class="bz-search"><input id="bz-pq" placeholder="חיפוש: שם, סכום, תאריך" title="כמה מילים יחד · סכום (2203 מוצא גם 2,203.27) · ‎&gt;1000 או ‎&lt;500 או 1000-5000 · תאריך 10/11 · ‎-מילה כדי להוציא" aria-label="חיפוש" value="${esc(BZ_PQ)}"></label><div class="bz-seg" role="group" aria-label="סינון"><button type="button" data-bzpf="all" aria-pressed="${BZ_PF==='all'}">הכל</button><button type="button" data-bzpf="in" aria-pressed="${BZ_PF==='in'}">זכות</button><button type="button" data-bzpf="out" aria-pressed="${BZ_PF==='out'}">חובה</button></div>`;
   const t0=todayIsoF(), from=isoAddDays(t0,-91), G={};

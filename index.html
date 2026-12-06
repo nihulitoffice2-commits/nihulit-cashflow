@@ -3426,7 +3426,7 @@ let PK={}, pkState='loading';
 const portalLast={}; let portalT=null, portalChain=Promise.resolve();
 function portalSnap(c){
   const k=refOf(c), db={forecast:{},cardcom:{},forecastEdits:{},ccLive:{},bank:{},sumit:{}};
-  if(HF[k]) db.forecast[k]=HF[k]; if(CC[k]) db.cardcom[k]=CC[k]; if(HFE[k]) db.forecastEdits[k]=HFE[k]; if(CCL[k]) db.ccLive[k]=CCL[k]; if(HB[k]) db.bank[k]=HB[k]; if(SUMIT[k]) db.sumit[k]=SUMIT[k];
+  if(CRM.length){ db.crm={}; CRM.filter(x=>x.ck===c.id).forEach(x=>{ const {_id,...v}=x; db.crm[_id]=v; }); } if(HF[k]) db.forecast[k]=HF[k]; if(CC[k]) db.cardcom[k]=CC[k]; if(HFE[k]) db.forecastEdits[k]=HFE[k]; if(CCL[k]) db.ccLive[k]=CCL[k]; if(HB[k]) db.bank[k]=HB[k]; if(SUMIT[k]) db.sumit[k]=SUMIT[k];
   const cl=JSON.parse(JSON.stringify(c)); cl.example=false;
   return {v:1,key:k,name:c.name||'',client:cl,db,updated:new Date().toISOString()};
 }
@@ -3434,7 +3434,7 @@ const snapSig=s=>JSON.stringify({...s,updated:0});
 function portalSoon(){ if(VIEW) return; clearTimeout(portalT); portalT=setTimeout(()=>{ portalChain=portalChain.then(portalSyncAll).catch(()=>{}); },4000); }
 async function portalSyncAll(){
   if(VIEW||pkState!=='ok'||hfState!=='ok'||ccState!=='ok') return;
-  const db=await realDb(); if(!db) return;
+  const db=await realDb(); if(!db) return; crmInit();
   for(const id of DB.order){
     const c=DB.clients[id]; if(!c||c.example) continue; const k=refOf(c), pk=PK[k]; if(!pk) continue;
     if(pk.gh&&pk.gh.pw){ try{ const g=portalSnap(c), gs=snapSig(g); if(ghLast[k]!==gs&&(c.tx.length||c.rows.some(r=>r.vals.some(v=>+v)))){ await ghWrite(db,pk.gh.pw,g,pk.gh.id); ghLast[k]=gs; } }catch(e){} }
@@ -4147,8 +4147,8 @@ const crmPaid=b=>b.paid!=null&&b.paid!==''?+b.paid||0:null;
 const crmOf=()=>{ const ck=DB&&DB.current; return CRM.filter(x=>x.ck===ck); };
 const crmPhone=v=>{ let d=String(v||'').replace(/\D/g,''); if(d.startsWith('972')) d='0'+d.slice(3); if(d.length===9&&d[0]==='5') d='0'+d; return d.length===10?d.slice(0,3)+'-'+d.slice(3):d; };
 const crmKeys=x=>{ const K=[]; const p=String(x.phone||'').replace(/\D/g,''); if(p.length>=9) K.push('p:'+p.replace(/^972/,'0').replace(/^(5)/,'0$1')); [x.email,x.email2].forEach(e=>{ e=String(e||'').trim().toLowerCase(); if(e.includes('@')) K.push('e:'+e); }); const n=String(x.name||'').replace(/[\s\-"'׳״\[\]()]/g,''); if(!K.length&&n) K.push('n:'+n); return K; };
-async function crmInit(){ if(VIEW||CRM_SUB) return; const db=await realDb(); if(!db) return; CRM_SUB=true;
-  let first=true; db.collection('crm').onSnapshot(sn=>{ CRM=sn.docs.map(d=>({_id:d.id,...d.data()})).filter(x=>!x._id.startsWith('_')); if(first){ first=false; crmSeed(db,sn.docs.map(d=>d.id)); } if(CRM_SEEDING) return; crmProdsSync(); if(BZ&&BZ_TAB==='crm') crmRenderSoon(); }); }
+async function crmInit(){ if(VIEW){ const D=(VSNAP&&VSNAP.db&&VSNAP.db.crm)||{}; CRM=Object.keys(D).map(id=>({_id:id,...D[id]})); return; } if(CRM_SUB) return; const db=await realDb(); if(!db) return; CRM_SUB=true;
+  let first=true; db.collection('crm').onSnapshot(sn=>{ CRM=sn.docs.map(d=>({_id:d.id,...d.data()})).filter(x=>!x._id.startsWith('_')); if(first){ first=false; crmSeed(db,sn.docs.map(d=>d.id)); } if(CRM_SEEDING) return; crmProdsSync(); if(BZ&&BZ_TAB==='crm') crmRenderSoon(); portalSoon(); }); }
 let CRM_SEEDING=false; function crmRenderSoon(){ clearTimeout(crmRenderSoon.t); crmRenderSoon.t=setTimeout(()=>{ const a=document.activeElement; if(a&&a.closest&&a.closest('#tab-crm')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; bzRender(); },200); }
 // ייבוא חד־פעמי של רשימת הנרשמות („נרשמות קורסים” מהדרייב) ללקוח יעל פיינגולד. מסמן crm/_seed_<ck> כדי שלא ירוץ שוב
 const CRM_SEED={ck:'7ptm9gtp',asset:'e8b24070f1606f10e30b13fa4cef38a2'};

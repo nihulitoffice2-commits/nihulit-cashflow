@@ -1941,8 +1941,30 @@ function ccRowsAll(c){ const out=[]; (c&&c.ccStmt||[]).forEach(f=>(f.rows||[]).f
   out.push(r); })); return out; }
 const driveUrl=fid=>'https://drive.google.com/file/d/'+encodeURIComponent(fid)+'/view';
 function invCell(s,key,ro){ if(!s) return ''; const [l,cls]=RC_ST[s.st]||['—',''];
+  if(s.sug&&!ro&&!VIEW&&s.st==='nox'){ const g=s.sug; return `<span class="pill warn">הצעה לקישור</span><span class="hint">${esc(g.sup||'מסמך')}${g.num?' · מס׳ '+esc(g.num):''} · ${fmtDate(g.d)} · ₪${fmt(g.amt)} (${esc(g.why)})</span><span class="invacts">${g.fid?`<a class="invlink" href="${driveUrl(g.fid)}" target="_blank" rel="noopener">פתיחה ↗</a>`:''}<button class="btn primary xs" type="button" data-invok="${key}">אישור</button><button class="btn ghost xs" type="button" data-invlink="${key}">בחירה אחרת</button></span>`; }
   return `<span class="pill ${cls}">${l}</span>${s.info?`<span class="hint">${esc(s.info)}</span>`:''}<span class="invacts">${s.fid?`<a class="invlink" href="${driveUrl(s.fid)}" target="_blank" rel="noopener">פתיחת החשבונית ↗</a>`:''}${!ro&&!VIEW&&s.st!=='na'?`<button class="btn ghost xs vh" type="button" data-invlink="${key}">${s.fid?'החלפת חשבונית':'קישור חשבונית'}</button>`:''}</span>`; }
 const dayDiff=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5);
+
+/* התאמה חכמה של הוצאות לקבלות מהדרייב: כל זוג הוצאה-מסמך מקבל ציון (הפרש סכום, מרחק תאריכים, שם הספק בתיאור),
+   והזוגות הטובים ביותר מקושרים קודם. מה שלא קושר מקבל הצעה לאישור. מסמך שסומן „לא נכון” לא יוצע שוב לאותה הוצאה. */
+const INV_STOP=new Set(['בעמ','בע"מ','limited','ltd','inc','pbc','העברה','באינטרנט','תשלום','מידית','העב','חברה','ישראל']);
+const invToks=s=>new Set(String(s||'').toLowerCase().replace(/[^א-תa-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=3&&!INV_STOP.has(w)));
+function invAutoAssign(POOL,inv,usedI,invInfo){
+  const IT=inv.map(x=>invToks(String(x.sup||'').replace(/ \(סאמיט\)$/,''))), C=[];
+  POOL.forEach((e,ei)=>{ const T=invToks(e.txt), rej=e.o.invRej||[];
+    inv.forEach((x,i)=>{ if(usedI.has(i)||!x.d||!(x.amt>0)||(x.fid&&rej.includes(x.fid))) return; const diff=Math.abs(x.amt-e.a), dd=dayDiff(e.d,x.d);
+      let name=false; for(const w of IT[i]) if(T.has(w)){ name=true; break; }
+      const sc=diff/Math.max(e.a,1)*100+Math.abs(dd)/10-(name?5:0);
+      const auto=(diff<=1&&dd>=-20&&dd<=75)||(name&&diff<=Math.max(1,Math.min(e.a*0.02,50))&&dd>=-30&&dd<=90);
+      const sug=!auto&&((diff<=1&&dd>=-30&&dd<=180)||(name&&diff<=e.a*0.1&&Math.abs(dd)<=60));
+      if(auto||sug) C.push({sc:sc+(auto?0:1000),ei,i,auto,name,diff,dd}); }); });
+  C.sort((a,b)=>a.sc-b.sc); const doneE=new Set();
+  C.forEach(p=>{ if(doneE.has(p.ei)||usedI.has(p.i)) return; const e=POOL[p.ei], x=inv[p.i];
+    if(p.auto){ usedI.add(p.i); doneE.add(p.ei); const r=e.out[e.id]; r.st='gotx'; r.fid=x.fid||''; r.auto=1; r.info='קושר אוטומטית · '+invInfo(x)+(p.diff>1?' · הפרש '+fmt(p.diff)+' ₪':''); if('who' in r) r.who=x.sup?'תשלום ל'+String(x.sup).replace(/ \(סאמיט\)$/,''):''; } });
+  // הצעות למה שנשאר
+  C.forEach(p=>{ if(p.auto||doneE.has(p.ei)||usedI.has(p.i)) return; const e=POOL[p.ei], x=inv[p.i], r=e.out[e.id]; if(r.sug) return;
+    r.sug={fid:x.fid||'',sup:String(x.sup||'').replace(/ \(סאמיט\)$/,''),num:x.num||'',d:x.d,amt:x.amt,why:p.diff<=1?'אותו סכום, תאריך רחוק':'שם הספק דומה, סכום קרוב'}; doneE.add(p.ei); usedI.add(p.i); });
+}
 function rcData(c){
   const k=c.ccKey, L=k&&CCL[k], f=k&&HF[k];
   const receipts=(L&&L.receipts)||null;
@@ -1978,6 +2000,7 @@ function rcMatch(c){
   const ccRows=ccRowsAll(c), manF=new Set([...c.tx,...ccRows].filter(t=>t.inv&&t.inv.fid).map(t=>t.inv.fid));
   if(inv) inv.forEach((x,i)=>{ if(x.fid&&manF.has(x.fid)) usedI.add(i); });
   const invInfo=x=>[String(x.sup||'').replace(/ \(סאמיט\)$/,''),x.num?('מס׳ '+x.num):'',x.d?fmtDate(x.d):''].filter(Boolean).join(' · ');
+  const POOL=[];
   c.tx.filter(t=>t.amt<0).sort((a,b)=>a.d<b.d?-1:1).forEach(t=>{
     let st, info='', who='', fid='';
     if(t.inv&&t.inv.fid){ st='gotx'; fid=t.inv.fid; info='קושר ידנית'+(invInfo(t.inv)?' · '+invInfo(t.inv):''); }
@@ -1985,12 +2008,7 @@ function rcMatch(c){
     else if(CC_BANK_RE.test(t.desc||'')){ st='na'; info='חיוב כרטיס אשראי. החשבוניות מקושרות לכל עסקה במסך „כרטיסי אשראי”'; }
     else if(t.cat===IGNORE||EXP_NA.has(t.cat)||/עמלה|עמלת|דמי ניהול|ריבית|העברה בין|משכורת|ביטוח לאומי|מס הכנסה|מע"מ|מע״מ|הלוואה/.test(t.desc)) st='na';
     else if(!inv) st='unk';
-    else {
-      const a=-t.amt; let hit=-1, best=1e9;
-      inv.forEach((x,i)=>{ if(usedI.has(i)||Math.abs(x.amt-a)>1) return; const dd=dayDiff(t.d,x.d); if(dd<-20||dd>75) return; if(Math.abs(dd)<best){ best=Math.abs(dd); hit=i; } });
-      if(hit>=0){ usedI.add(hit); const x=inv[hit]; st='gotx'; fid=x.fid||''; info=invInfo(x); who=x.sup?'תשלום ל'+String(x.sup).replace(/ \(סאמיט\)$/,''):''; }
-      else st='nox';
-    }
+    else { st='nox'; POOL.push({o:t,a:-t.amt,d:t.d,txt:(t.desc||'')+' '+(t.det||''),out:res,id:t.id}); }
     res[t.id]={st,info,who,fid};
   });
   // עסקאות מפירוט האשראי: אותה התאמה, מול המסמכים שנשארו
@@ -1998,9 +2016,9 @@ function rcMatch(c){
   ccRows.filter(r=>r.amt>0).sort((a,b)=>a.d<b.d?-1:1).forEach(r=>{ let st, info='', fid='';
     if(r.inv&&r.inv.fid){ st='gotx'; fid=r.inv.fid; info='קושר ידנית'+(invInfo(r.inv)?' · '+invInfo(r.inv):''); }
     else if(!inv) st='unk';
-    else { let hit=-1, best=1e9; inv.forEach((x,i)=>{ if(usedI.has(i)||Math.abs(x.amt-r.amt)>1) return; const dd=dayDiff(r.d,x.d); if(dd<-20||dd>75) return; if(Math.abs(dd)<best){ best=Math.abs(dd); hit=i; } });
-      if(hit>=0){ usedI.add(hit); const x=inv[hit]; st='gotx'; fid=x.fid||''; info=invInfo(x); } else st='nox'; }
+    else { st='nox'; POOL.push({o:r,a:+r.amt,d:r.d,txt:r.m||'',out:ccRes,id:r.id}); }
     ccRes[r.id]={st,info,fid}; });
+  if(inv) invAutoAssign(POOL,inv,usedI,invInfo);
   return {res,ccRes,hasRc:!!receipts,hasInv:!!inv,nDrive:(c.supInv||[]).length,nSumit:SM.length};
 }
 function renderTxList(){ try{ if(BZ&&BZ_TAB==='bank') setTimeout(bkTop,0); }catch(e){}
@@ -4601,7 +4619,7 @@ function bzExpOv(){ const el=$('#bz-expov'), c=cur(); if(!c){ el.innerHTML=bzNoD
   ${sel?`<div id="xdet-exp"><div class="bz-sec" style="margin-top:18px"><h2>${esc(sel)}: ${det.length} תנועות</h2><button class="bz-link" type="button" data-dsel="exp" data-dn="${esc(sel)}">סגירה</button></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>מקור</th><th class="n">סכום</th><th>חשבונית מס קבלה</th></tr></thead><tbody>
    ${det.map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}${r.det?`<span class="hint" style="display:block">${esc(r.det)}</span>`:''}</td><td>${esc(r.src)}</td><td class="n out">${bzM(-r.amt)}</td><td class="st">${invCell(stOf(r),r.key)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
   ${noInv.length&&!VIEW?`<div class="bz-sec" style="margin-top:18px"><h2>הוצאות בתקופה שלא נמצאה להן חשבונית</h2><span class="hint">${c.driveFolder?'נבדקו מול תיקיית הקבלות בדרייב':'עוד לא חוברה תיקיית קבלות בדרייב (במסך „חשבונות בנק”)'}</span></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>סוג</th><th class="n">סכום</th><th></th></tr></thead><tbody>
-   ${noInv.sort((a,b)=>b.amt-a.amt).slice(0,40).map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td class="n out">${bzM(-r.amt)}</td><td><button class="btn ghost xs" type="button" data-invlink="${r.key}">קישור חשבונית</button></td></tr>`).join('')}</tbody></table></div>`:''}`; }
+   ${noInv.sort((a,b)=>b.amt-a.amt).slice(0,40).map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td class="n out">${bzM(-r.amt)}</td><td class="st">${stOf(r)&&stOf(r).sug?invCell(stOf(r),r.key):`<button class="btn ghost xs" type="button" data-invlink="${r.key}">קישור חשבונית</button>`}</td></tr>`).join('')}</tbody></table></div>`:''}`; }
 
 /* הכנסות לפי מוצר */
 const UNASG='לא משויך למוצר';
@@ -4682,6 +4700,8 @@ document.addEventListener('change',e=>{ const t=e.target;
   else if(t.dataset&&t.dataset.chqimg!=null&&t.files&&t.files.length){ const fs=[...t.files], id=t.dataset.chqimg; t.value=''; chqPhoto(fs,id||null); } });
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button'); if(!b) return;
   if(b.dataset.pacc!=null) prodSet(b.dataset.pacc,b.dataset.pv);
+  else if(b.dataset.invok){ const k=b.dataset.invok, T=invTarget(k), RM=rcMatch(cur()), s=k.startsWith('tx:')?RM.res[k.slice(3)]:RM.ccRes[k.slice(3)]; if(T&&s&&s.sug){ INV_T=T; invPick(s.sug); } }
+  else if(b.id==='inv-rej'){ const T=INV_T; if(T&&b.dataset.fid){ T.obj.invRej=[...(T.obj.invRej||[]),b.dataset.fid].slice(-20); saveSoon(); $('#inv-ov').hidden=true; toast('הקישור האוטומטי בוטל. המסמך הזה לא יוצע שוב להוצאה הזו'); try{ renderTxList(); }catch(e){} bzRender(); } }
   else if(b.dataset.invlink) invOpen(b.dataset.invlink);
   else if(b.id==='inv-x') $('#inv-ov').hidden=true;
   else if(b.dataset.invpick!=null) invPick(INV_SUG[+b.dataset.invpick]);
@@ -4721,7 +4741,8 @@ function invTarget(key){ const c=cur(), i=key.indexOf(':'), ty=key.slice(0,i), i
 function invRowHtml(x,attr,i,best){ return `<div class="inv-row${best?' best':''}"><div><b>${esc(x.sup||x.title||'מסמך')}</b><span class="hint">${[x.num?'מס׳ '+esc(x.num):'',x.d?fmtDate(x.d):'',x.amt!=null?'₪'+fmt(x.amt):''].filter(Boolean).join(' · ')}${best?' · <b style="color:#1f7d5c">סכום זהה</b>':''}</span></div>${x.fid?`<a class="invlink" href="${driveUrl(x.fid)}" target="_blank" rel="noopener">פתיחה ↗</a>`:'<span></span>'}<button class="btn xs primary" type="button" ${attr}="${i}">קישור</button></div>`; }
 function invOpen(key){ const T=invTarget(key); if(!T){ toast('התנועה לא נמצאה'); return; } INV_T=T; const c=cur();
   $('#inv-what').innerHTML=`<div class="bz-box" style="padding:10px 12px"><b>${esc(T.desc)}</b><span class="hint" style="display:block">${fmtDate(T.d)} · ₪${fmt(T.amt)}</span></div>`;
-  $('#inv-cur').innerHTML=T.obj.inv&&T.obj.inv.fid?`<div class="actions" style="margin-top:8px"><span>מקושרת עכשיו: <a class="invlink" href="${driveUrl(T.obj.inv.fid)}" target="_blank" rel="noopener">${esc(T.obj.inv.sup||'החשבונית')} ↗</a></span><button class="btn xs danger" type="button" id="inv-un">ביטול הקישור</button></div>`:'';
+  const RMo=rcMatch(c), so=key.startsWith('tx:')?RMo.res[key.slice(3)]:RMo.ccRes[key.slice(3)];
+  $('#inv-cur').innerHTML=!(T.obj.inv&&T.obj.inv.fid)&&so&&so.auto&&so.fid?`<div class="actions" style="margin-top:8px"><span>קושרה אוטומטית: <a class="invlink" href="${driveUrl(so.fid)}" target="_blank" rel="noopener">${esc(so.info.replace(/^קושר אוטומטית · /,''))} ↗</a>. אפשר לבחור למטה מסמך אחר במקומה.</span><button class="btn xs danger" type="button" id="inv-rej" data-fid="${esc(so.fid)}">זו לא החשבונית הנכונה</button></div>`:T.obj.inv&&T.obj.inv.fid?`<div class="actions" style="margin-top:8px"><span>מקושרת עכשיו: <a class="invlink" href="${driveUrl(T.obj.inv.fid)}" target="_blank" rel="noopener">${esc(T.obj.inv.sup||'החשבונית')} ↗</a></span><button class="btn xs danger" type="button" id="inv-un">ביטול הקישור</button></div>`:'';
   const used=new Set([...c.tx,...ccRowsAll(c)].filter(t=>t.inv&&t.inv.fid&&t!==T.obj).map(t=>t.inv.fid));
   INV_SUG=(c.supInv||[]).filter(x=>x.fid&&!used.has(x.fid)).map(x=>({...x,sc:Math.abs((x.amt||0)-T.amt)/Math.max(T.amt,1)*100+Math.abs(dayDiff(T.d,x.d||T.d))/30})).sort((a,b)=>a.sc-b.sc).slice(0,8);
   $('#inv-sug').innerHTML=INV_SUG.length?INV_SUG.map((x,i)=>invRowHtml(x,'data-invpick',i,Math.abs((x.amt||0)-T.amt)<=1)).join(''):`<div class="hint">${c.driveFolder?'אין מסמכים בתיקייה. אפשר לחפש בכל הדרייב למטה.':'עוד לא חוברה תיקיית קבלות. מחברים במסך „חשבונות בנק”, או מחפשים בדרייב למטה.'}</div>`;

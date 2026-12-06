@@ -3750,8 +3750,9 @@ function bzAlerts(ctx){ const A=[], t0=todayIsoF(), c=ctx.c, D=ctx.D;
 function bzSeen(ids){ let seen={}; try{ seen=JSON.parse(localStorage.getItem('cashflow-bz-seen')||'{}'); }catch(e){} ids.forEach(i=>seen[i]=1); try{ localStorage.setItem('cashflow-bz-seen',JSON.stringify(seen)); }catch(e){} }
 
 /* --- סקירה כללית --- */
-let BZ_PER='month', BZ_PER2='month', BZ_FPER='30';
+let BZ_PER='month', BZ_PER2='month', BZ_FPER='30', BZ_PERAUTO=0;
 function bzOverview(){ const el=$('#bz-ov'), ctx=bzCtx(); if(!ctx){ el.innerHTML=bzNoData(); return; }
+  if(!BZ_PERAUTO){ BZ_PERAUTO=1; const lt=(ctx.c.tx||[]).reduce((m,t)=>t.d&&t.d>m?t.d:m,''); if(lt&&lt<thisYm()+'-01'){ if(BZ_PER==='month') BZ_PER='30'; if(BZ_PER2==='month') BZ_PER2='30'; } }  // דף בנק מחודש קודם: „מתחילת החודש” ריק, ולכן מתחילים מ־30 יום
   const {R,D,c}=ctx, t0=todayIsoF(), M=MATCH;
   const late=Object.values(M).filter(m=>m.st==='late'||m.st==='nobank').length;
   const lateIn=(R.late||[]).reduce((a,l)=>a+l.amount,0);
@@ -4897,7 +4898,7 @@ function viewHeader(){
 }
 function lockView(){
   const ok=new Set(['tx-q','tx-cat','tx-st','hf-base','hf-avg','hf-from','hf-to','hf-range','hf-pf','hf-pt']);
-  const lock=()=>$$('.app input,.app select,.app textarea').forEach(el=>{ if(!ok.has(el.id)&&!el.matches('[data-hfmon]')&&!el.disabled) el.disabled=true; });
+  const lock=()=>$$('.app input,.app select,.app textarea').forEach(el=>{ if(!ok.has(el.id)&&!el.matches('[data-hfmon],select.bz-tool,.bz-gq,#bz-dn,#bz-fper,#bz-ifp,#bz-per,#bz-per2')&&!el.disabled) el.disabled=true; });
   lock(); new MutationObserver(lock).observe($('.app'),{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
 }
 async function boot(){

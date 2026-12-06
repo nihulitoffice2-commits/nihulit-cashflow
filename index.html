@@ -2265,7 +2265,7 @@ function hfMatch(k,e){ MATCH={}; HF_LATE=[]; HF_BANKLAST=null; HF_TX=[]; HF_USED
       if(st==='late'&&x.kind!=='bank') HF_LATE.push({name:x.cust||'',amount:ev.amount,days}); } });
 }
 // אירועים שעוד לא התקבלו בבנק. מה שכבר נמצא בבנק כלול ביתרה, ולכן לא נספר שוב
-const liveEvents=x=>x.kind==='chq'&&x.cst==='nik'?[]:itemEvents(x).filter(ev=>{ if(x.est&&HF_BANKLAST&&ev.date<=HF_BANKLAST) return false; /* הערכה שמועדה לפני סוף דף הבנק כבר כלולה ביתרה */ const m=MATCH[x.id+'#'+ev.k]; return !(m&&m.st==='ok'); });
+const liveEvents=x=>x.kind==='chq'&&x.cst==='nik'?[]:itemEvents(x).filter(ev=>{ if(x.recur&&ev.date<todayIsoF()) return false; /* תנועה קבועה שמועדה עבר: לא מעבירים להיום, כדי לא לספור פעמיים בחודש (גם כשדף הבנק לא עודכן) */ const m=MATCH[x.id+'#'+ev.k]; return !(m&&m.st==='ok'); });
 function itemStatus(x){ const ev=itemEvents(x); if(!ev.length) return ''; if(x.kind==='ccp') return '<span class="hint" title="תשלומי אשראי נכנסים בבנק כסכום מרוכז מחברת הסליקה, ולכן לא נבדקים מול תנועה בודדת">באשראי</span>';
   const M=ev.map(v=>MATCH[x.id+'#'+v.k]||null), ok=M.filter(m=>m&&m.st==='ok'), late=M.filter(m=>m&&m.st==='late'), nb=M.filter(m=>m&&m.st==='nobank'), n=ev.length, word=x.kind==='bank'?'ירד':'התקבל';
   const okTxt=ok.length?(n===1?`✓ ${word} ${fmtDate(ok[0].d)}`:`✓ ${ok.length}/${n} ${x.kind==='bank'?'ירדו':'התקבלו'}`):'';

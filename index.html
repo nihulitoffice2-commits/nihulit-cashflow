@@ -561,6 +561,7 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
 .bz-whyday .h{font-weight:700;padding:4px 14px 2px;font-size:13px;color:#022258}
 .bz-whyday ul{list-style:none;margin:0;padding:0 14px 8px}
 .bz-whyday li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed #eef2f5;font-size:14px}
+.pill.inv{background:#ffe680;color:#6b4e00;border:1px solid #f2c94c}
 </style>
 
 </head>
@@ -843,7 +844,7 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
       <div class="fields">
         <label class="f">חיפוש בתיאור<input type="search" id="tx-q" placeholder="למשל: ביטוח"></label>
         <label class="f">סינון לפי קטגוריה<select id="tx-cat"></select></label>
-        <label class="f">סטטוס קבלה<select id="tx-st"><option value="">הכול</option><option value="ok">יש קבלה</option><option value="open">חשבון פתוח, להפיק קבלה</option><option value="none">אין קבלה</option><option value="card">סליקת אשראי</option><option value="gotx">התקבלה קבלה מספק</option><option value="todo">להנפיק חשבונית</option><option value="wait">ממתין לחשבונית</option><option value="partial">התקבלה חלקית</option><option value="nox">לא התקבלה קבלה מספק</option><option value="credit">הונפקה חשבונית זיכוי</option><option value="credit_todo">להנפיק חשבונית זיכוי</option><option value="na">לא צריך קבלה</option><option value="unk">לא ידוע</option></select></label>
+        <label class="f">סטטוס קבלה<select id="tx-st"><option value="">הכול</option><option value="ok">יש קבלה</option><option value="open">חשבון פתוח, להפיק קבלה</option><option value="none">אין קבלה</option><option value="card">סליקת אשראי</option><option value="gotx">יש חשבונית (דרייב / סאמיט)</option><option value="todo">להנפיק חשבונית</option><option value="wait">ממתין לחשבונית</option><option value="partial">התקבלה חלקית</option><option value="nox">אין חשבונית</option><option value="credit">הונפקה חשבונית זיכוי</option><option value="credit_todo">להנפיק חשבונית זיכוי</option><option value="na">לא צריך קבלה</option><option value="unk">לא ידוע</option></select></label>
         <label class="f row" style="align-self:end" id="tx-similar-wrap"><input type="checkbox" id="tx-similar" checked> שינוי קטגוריה חל גם על תנועות עם תיאור זהה</label>
       </div>
       <div id="rc-sum" style="display:grid;gap:8px"></div>
@@ -1930,7 +1931,7 @@ function renderBank(){
 /* ----- סטטוס קבלה לכל כניסה בבנק -----
    מתאימים כל כניסה לקבלה בקארדקום לפי סכום ותאריך (קבלה עד 10 ימים לפני ועד 30 ימים אחרי),
    ואם אין, לחשבון עסקה או חשבונית פתוחים באותו סכום. אפשר לקבוע סטטוס ידנית לכל תנועה. */
-const RC_ST={ok:['יש קבלה','good'],open:['חשבון פתוח, להפיק קבלה','warn'],todo:['להנפיק חשבונית','warn'],none:['אין קבלה','crit'],card:['סליקת אשראי','info'],gotx:['התקבלה קבלה','good'],wait:['ממתין לחשבונית','warn'],partial:['התקבלה חלקית','warn'],nox:['לא התקבלה קבלה','crit'],credit:['הונפקה חשבונית זיכוי','good'],credit_todo:['להנפיק חשבונית זיכוי','warn'],na:['לא צריך קבלה','mute'],unk:['לא ידוע','mute']};
+const RC_ST={ok:['יש קבלה','good'],open:['חשבון פתוח, להפיק קבלה','warn'],todo:['להנפיק חשבונית','warn'],none:['אין קבלה','crit'],card:['סליקת אשראי','info'],gotx:['יש חשבונית','inv'],wait:['ממתין לחשבונית','warn'],partial:['התקבלה חלקית','warn'],nox:['אין חשבונית','crit'],credit:['הונפקה חשבונית זיכוי','good'],credit_todo:['להנפיק חשבונית זיכוי','warn'],na:['לא צריך קבלה','mute'],unk:['לא ידוע','mute']};
 const RC_IN=['ok','open','todo','none','card','credit','credit_todo','na'], RC_OUT=['gotx','wait','partial','nox','credit','credit_todo','na'];
 const EXP_NA=new Set(['fx_salary','fx_bl','tx_vat','tx_income','fx_loan']);
 const CARD_KW=['ישראכרט','isracard','כאל','cal ','מקס','max','לאומי קארד','שב"א','שבא','אמריקן','דיינרס','ויזה','visa','קארדקום','cardcom','סליקה','אשראי','ביט ','bit ','paybox','פייבוקס'];
@@ -1941,8 +1942,7 @@ function ccRowsAll(c){ const out=[]; (c&&c.ccStmt||[]).forEach(f=>(f.rows||[]).f
   out.push(r); })); return out; }
 const driveUrl=fid=>'https://drive.google.com/file/d/'+encodeURIComponent(fid)+'/view';
 function invCell(s,key,ro){ if(!s) return ''; const [l,cls]=RC_ST[s.st]||['—',''];
-  if(s.sug&&!ro&&!VIEW&&s.st==='nox'){ const g=s.sug; return `<span class="pill warn">הצעה לקישור</span><span class="hint">${esc(g.sup||'מסמך')}${g.num?' · מס׳ '+esc(g.num):''} · ${fmtDate(g.d)} · ₪${fmt(g.amt)} (${esc(g.why)})</span><span class="invacts">${g.fid?`<a class="invlink" href="${driveUrl(g.fid)}" target="_blank" rel="noopener">פתיחה ↗</a>`:''}<button class="btn primary xs" type="button" data-invok="${key}">אישור</button><button class="btn ghost xs" type="button" data-invlink="${key}">בחירה אחרת</button></span>`; }
-  return `<span class="pill ${cls}">${l}</span>${s.info?`<span class="hint">${esc(s.info)}</span>`:''}<span class="invacts">${s.fid?`<a class="invlink" href="${driveUrl(s.fid)}" target="_blank" rel="noopener">פתיחת החשבונית ↗</a>`:''}${!ro&&!VIEW&&s.st!=='na'?`<button class="btn ghost xs vh" type="button" data-invlink="${key}">${s.fid?'החלפת חשבונית':'קישור חשבונית'}</button>`:''}</span>`; }
+  return `<span class="pill ${cls}">${l}</span>${s.info?`<span class="hint">${esc(s.info)}</span>`:''}${s.fid?`<span class="invacts"><a class="invlink" href="${driveUrl(s.fid)}" target="_blank" rel="noopener">פתיחת החשבונית ↗</a></span>`:''}`; }
 const dayDiff=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5);
 
 /* התאמה חכמה של הוצאות לקבלות מהדרייב: כל זוג הוצאה-מסמך מקבל ציון (הפרש סכום, מרחק תאריכים, שם הספק בתיאור),
@@ -1960,10 +1960,7 @@ function invAutoAssign(POOL,inv,usedI,invInfo){
       if(auto||sug) C.push({sc:sc+(auto?0:1000),ei,i,auto,name,diff,dd}); }); });
   C.sort((a,b)=>a.sc-b.sc); const doneE=new Set();
   C.forEach(p=>{ if(doneE.has(p.ei)||usedI.has(p.i)) return; const e=POOL[p.ei], x=inv[p.i];
-    if(p.auto){ usedI.add(p.i); doneE.add(p.ei); const r=e.out[e.id]; r.st='gotx'; r.fid=x.fid||''; r.auto=1; r.info='קושר אוטומטית · '+invInfo(x)+(p.diff>1?' · הפרש '+fmt(p.diff)+' ₪':''); if('who' in r) r.who=x.sup?'תשלום ל'+String(x.sup).replace(/ \(סאמיט\)$/,''):''; } });
-  // הצעות למה שנשאר
-  C.forEach(p=>{ if(p.auto||doneE.has(p.ei)||usedI.has(p.i)) return; const e=POOL[p.ei], x=inv[p.i], r=e.out[e.id]; if(r.sug) return;
-    r.sug={fid:x.fid||'',sup:String(x.sup||'').replace(/ \(סאמיט\)$/,''),num:x.num||'',d:x.d,amt:x.amt,why:p.diff<=1?'אותו סכום, תאריך רחוק':'שם הספק דומה, סכום קרוב'}; doneE.add(p.ei); usedI.add(p.i); });
+    if(p.auto){ usedI.add(p.i); doneE.add(p.ei); const r=e.out[e.id]; r.st='gotx'; r.fid=x.fid||''; r.auto=1; r.info=(/ \(סאמיט\)$/.test(x.sup||'')?'נמצאה בסאמיט · ':'נמצאה בדרייב · ')+invInfo(x)+(p.diff>1?' · הפרש '+fmt(p.diff)+' ₪':''); if('who' in r) r.who=x.sup?'תשלום ל'+String(x.sup).replace(/ \(סאמיט\)$/,''):''; } });
 }
 function rcData(c){
   const k=c.ccKey, L=k&&CCL[k], f=k&&HF[k];
@@ -2006,7 +2003,7 @@ function rcMatch(c){
     if(t.inv&&t.inv.fid){ st='gotx'; fid=t.inv.fid; info='קושר ידנית'+(invInfo(t.inv)?' · '+invInfo(t.inv):''); }
     else if(t.rcpt&&RC_ST[t.rcpt]){ st=t.rcpt; info=t.rcptInfo||'נקבע ידנית'; }
     else if(CC_BANK_RE.test(t.desc||'')){ st='na'; info='חיוב כרטיס אשראי. החשבוניות מקושרות לכל עסקה במסך „כרטיסי אשראי”'; }
-    else if(t.cat===IGNORE||EXP_NA.has(t.cat)||/עמלה|עמלת|דמי ניהול|ריבית|העברה בין|משכורת|ביטוח לאומי|מס הכנסה|מע"מ|מע״מ|הלוואה/.test(t.desc)) st='na';
+    else if(t.cat===IGNORE||EXP_NA.has(t.cat)||/עמלה|עמלת|דמי ניהול|דמי כרטיס|דמי הקצאת|ריבית|העברה בין|משכורת|ביטוח לאומי|מס הכנסה|מע"מ|מע״מ|הלוואה/.test(t.desc)) st='na';
     else if(!inv) st='unk';
     else { st='nox'; POOL.push({o:t,a:-t.amt,d:t.d,txt:(t.desc||'')+' '+(t.det||''),out:res,id:t.id}); }
     res[t.id]={st,info,who,fid};
@@ -3768,7 +3765,7 @@ function bzAlerts(ctx){ const A=[], t0=todayIsoF(), c=ctx.c, D=ctx.D;
 function bzSeen(ids){ let seen={}; try{ seen=JSON.parse(localStorage.getItem('cashflow-bz-seen')||'{}'); }catch(e){} ids.forEach(i=>seen[i]=1); try{ localStorage.setItem('cashflow-bz-seen',JSON.stringify(seen)); }catch(e){} }
 
 /* --- סקירה כללית --- */
-let BZ_PER='month', BZ_PER2='month', BZ_FPER='30', BZ_PERAUTO=0;
+let BZ_INVF='no', BZ_PER='month', BZ_PER2='month', BZ_FPER='30', BZ_PERAUTO=0;
 function bzOverview(){ const el=$('#bz-ov'), ctx=bzCtx(); if(!ctx){ el.innerHTML=bzNoData(); return; }
   if(!BZ_PERAUTO){ BZ_PERAUTO=1; const lt=(ctx.c.tx||[]).reduce((m,t)=>t.d&&t.d>m?t.d:m,''); if(lt&&lt<thisYm()+'-01'){ if(BZ_PER==='month') BZ_PER='30'; if(BZ_PER2==='month') BZ_PER2='30'; } }  // דף בנק מחודש קודם: „מתחילת החודש” ריק, ולכן מתחילים מ־30 יום
   const {R,D,c}=ctx, t0=todayIsoF(), M=MATCH;
@@ -4618,8 +4615,12 @@ function bzExpOv(){ const el=$('#bz-expov'), c=cur(); if(!c){ el.innerHTML=bzNoD
   ${bzDsBox('exp')}
   ${sel?`<div id="xdet-exp"><div class="bz-sec" style="margin-top:18px"><h2>${esc(sel)}: ${det.length} תנועות</h2><button class="bz-link" type="button" data-dsel="exp" data-dn="${esc(sel)}">סגירה</button></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>מקור</th><th class="n">סכום</th><th>חשבונית מס קבלה</th></tr></thead><tbody>
    ${det.map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}${r.det?`<span class="hint" style="display:block">${esc(r.det)}</span>`:''}</td><td>${esc(r.src)}</td><td class="n out">${bzM(-r.amt)}</td><td class="st">${invCell(stOf(r),r.key)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
-  ${noInv.length&&!VIEW?`<div class="bz-sec" style="margin-top:18px"><h2>הוצאות בתקופה שלא נמצאה להן חשבונית</h2><span class="hint">${c.driveFolder?'נבדקו מול תיקיית הקבלות בדרייב':'עוד לא חוברה תיקיית קבלות בדרייב (במסך „חשבונות בנק”)'}</span></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>סוג</th><th class="n">סכום</th><th></th></tr></thead><tbody>
-   ${noInv.sort((a,b)=>b.amt-a.amt).slice(0,40).map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td class="n out">${bzM(-r.amt)}</td><td class="st">${stOf(r)&&stOf(r).sug?invCell(stOf(r),r.key):`<button class="btn ghost xs" type="button" data-invlink="${r.key}">קישור חשבונית</button>`}</td></tr>`).join('')}</tbody></table></div>`:''}`; }
+  ${noInv.length+gotInv.length?(()=>{ const L=(BZ_INVF==='no'?noInv:BZ_INVF==='yes'?gotInv:noInv.concat(gotInv)).slice().sort((a,b)=>a.d<b.d?1:-1);
+   const fb=(v,l,n)=>`<button class="btn xs ${BZ_INVF===v?'primary':'ghost'}" type="button" data-invf="${v}">${l}${n!=null?' ('+n+')':''}</button>`;
+   return `<div class="bz-sec" style="margin-top:18px" id="bz-invsec"><h2>חשבוניות להוצאות בתקופה</h2><span style="display:flex;gap:6px;flex-wrap:wrap">${fb('no','אין חשבונית',noInv.length)}${fb('yes','יש חשבונית',gotInv.length)}${fb('all','הכל')}</span></div>
+   <div class="hint" style="margin:-4px 0 8px">נבדק אוטומטית מול ${c.driveFolder?'תיקיית הקבלות בדרייב':'הדרייב (עוד לא חוברה תיקייה, במסך „חשבונות בנק”)'} ומול סאמיט, לפי סכום, תאריך ושם הספק. לא צריך לקשר ידנית.</div>
+   <div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>סוג</th><th class="n">סכום</th><th>חשבונית</th></tr></thead><tbody>
+   ${L.slice(0,300).map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td class="n out">${bzM(-r.amt)}</td><td class="st">${invCell(stOf(r),r.key,true)}</td></tr>`).join('')||'<tr><td colspan="5" class="hint">אין הוצאות ברשימה הזו</td></tr>'}</tbody></table></div>`; })():''}`; }
 
 /* הכנסות לפי מוצר */
 const UNASG='לא משויך למוצר';
@@ -4646,7 +4647,12 @@ function bzIncOv(){ const el=$('#bz-incov'), c=cur(), ctx=bzCtx(), t0=todayIsoF(
   const prevOk=cov.size?prevM.filter(m=>cov.has(m)):prevM;   // השוואה רק לחודשים מאותו מקור נתונים
   // הכנסות בפועל לפי מקור: כל מה שנכנס לבנק (סליקה מקארדקום, צ'קים שהופקדו, העברות), בלי הלוואות, הזרמות בעלים ותנועות שסומנו להתעלם
   const SRC={'סליקה':'סליקה (כרטיסי אשראי)',"צ'ק":"צ'קים",'העברה בנקאית':'העברות בנקאיות','הוראת קבע':'הוראות קבע'};
-  const srcR=(c.tx||[]).filter(t=>t.amt>0&&t.d&&t.cat!==IGNORE&&t.cat!=='in_loans').map(t=>({d:t.d,m:t.d.slice(0,7),amt:t.amt,type:SRC[bzType((t.desc||'')+' '+(t.det||''))]||(/מזומן/.test(t.desc||'')?'מזומן':'אחר')}));
+  const srcOf=t=>{ const x=(t.desc||'')+' '+(t.det||'');
+    if(/מזומן/.test(x)) return 'הפקדת מזומן'; if(/מט"?ח|מטבע|המרת/.test(x)) return 'המרת מט״ח'; if(/ריבית/.test(x)) return 'ריבית';
+    if(/דיינרס|אמריקן|diners|amex/i.test(x)) return 'סליקה (כרטיסי אשראי)'; if(/זכוי|זיכוי|מבנק/.test(x)) return 'העברות בנקאיות';
+    const ty=SRC[bzType(x)]; if(ty) return ty;
+    return 'זיכוי ישיר מגוף או לקוח'; };  // שם של חברה/עמותה בלי מילת מפתח: כסף שהועבר ישירות מהמשלם
+  const srcR=(c.tx||[]).filter(t=>t.amt>0&&t.d&&t.cat!==IGNORE&&t.cat!=='in_loans').map(t=>({d:t.d,m:t.d.slice(0,7),amt:t.amt,desc:t.desc||'',det:t.det||'',type:srcOf(t)}));
   bzDsOne('incs',srcR,M,{lab:'הכנסות',sh:BZ_DGS,barM,prevM,col:'מקור',empty:'אין הכנסות בתקופה',...(DW?{inP:fP,inPrev:fPrev}:{})});
   bzDsOne('inc',out,M,{lab:'הכנסות',sh:BZ_DGS,barM,prevM:prevOk,col:'מוצר',empty:'אין הכנסות בתקופה',...(DW?{inP:fP,inPrev:fPrev}:{})});
   const tot=srcR.filter(fP).reduce((a,r)=>a+r.amt,0), pTot=srcR.filter(fPrev).reduce((a,r)=>a+r.amt,0), pTot2=out.filter(fP).reduce((a,r)=>a+r.amt,0), un=out.filter(r=>fP(r)&&r.type===UNASG).reduce((a,r)=>a+r.amt,0);
@@ -4668,8 +4674,9 @@ function bzIncOv(){ const el=$('#bz-incov'), c=cur(), ctx=bzCtx(), t0=todayIsoF(
    <div><span>${DW?(BZ_IP==='day'?'לעומת היום הקודם':'לעומת השבוע הקודם'):'לעומת התקופה הקודמת'}</span><b class="${tot>=pTot?'bz-pos':'bz-neg'}">${pTot?(tot>=pTot?'▲':'▼')+Math.abs(Math.round((tot/pTot-1)*100))+'%':'—'}</b><span class="hint">${pTot?bzS(pTot):'אין נתונים'}</span></div>
    <div><span>המוצר המוביל</span><b style="font-size:18px">${(BZ_DS.inc.dep.find(x=>x.n!==UNASG)||{}).n?esc(BZ_DS.inc.dep.find(x=>x.n!==UNASG).n):'—'}</b></div>
    <div><span>לא משויך למוצר</span><b class="${un?'bz-neg':''}">${tot?Math.round(un/tot*100):0}%</b><span class="hint">${bzS(un)} מתוך ${bzS(pTot2)}</span></div></div>
-  <div class="bz-sec"><h2>הכנסות בפועל לפי מקור</h2><span class="hint">כל מה שנכנס לבנק בתקופה: סליקה מקארדקום, צ'קים שהופקדו, העברות. בלי הלוואות והזרמות של הבעלים</span></div>
+  <div class="bz-sec"><h2>הכנסות בפועל לפי מקור</h2><span class="hint">כל מה שנכנס לבנק בתקופה, בלי הלוואות והזרמות של הבעלים · לוחצים על מקור כדי לראות את התנועות</span></div>
   ${bzDsBox('incs')}
+  ${BZ_XSEL.incs?(()=>{ const L=srcR.filter(r=>fP(r)&&r.type===BZ_XSEL.incs).sort((a,b)=>a.d<b.d?1:-1); return `<div id="xdet-incs"><div class="bz-sec" style="margin-top:18px"><h2>${esc(BZ_XSEL.incs)}: ${L.length} תנועות · ${bzS(L.reduce((a,r)=>a+r.amt,0))}</h2><button class="bz-link" type="button" data-dsel="incs" data-dn="${esc(BZ_XSEL.incs)}">סגירה</button></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור בבנק</th><th>פרטים</th><th class="n">סכום</th></tr></thead><tbody>${L.slice(0,400).map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}</td><td>${esc(r.det)}</td><td class="n in">${bzM(r.amt)}</td></tr>`).join('')}</tbody></table></div></div>`; })():''}
   <div class="bz-sec" style="margin-top:22px"><h2>הכנסות בפועל לפי מוצר</h2><span class="hint">${covIn?'לפי דוח הפריטים, ובחודשים בלי דוח לפי שיוך הלקוחות':'לפי שיוך הלקוחות למוצרים (מהקבצים של קארדקום, או ידנית למטה)'}</span></div>
   ${bzDsBox('inc')}
   ${sel?`<div id="xdet-inc"><div class="bz-sec" style="margin-top:18px"><h2>${esc(sel)}: ${det.length} תשלומים</h2><button class="bz-link" type="button" data-dsel="inc" data-dn="${esc(sel)}">סגירה</button></div><div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>לקוח</th><th>מקור</th><th class="n">סכום</th></tr></thead><tbody>
@@ -4702,6 +4709,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   if(b.dataset.pacc!=null) prodSet(b.dataset.pacc,b.dataset.pv);
   else if(b.dataset.invok){ const k=b.dataset.invok, T=invTarget(k), RM=rcMatch(cur()), s=k.startsWith('tx:')?RM.res[k.slice(3)]:RM.ccRes[k.slice(3)]; if(T&&s&&s.sug){ INV_T=T; invPick(s.sug); } }
   else if(b.id==='inv-rej'){ const T=INV_T; if(T&&b.dataset.fid){ T.obj.invRej=[...(T.obj.invRej||[]),b.dataset.fid].slice(-20); saveSoon(); $('#inv-ov').hidden=true; toast('הקישור האוטומטי בוטל. המסמך הזה לא יוצע שוב להוצאה הזו'); try{ renderTxList(); }catch(e){} bzRender(); } }
+  else if(b.dataset.invf){ BZ_INVF=b.dataset.invf; bzRender(); }
   else if(b.dataset.invlink) invOpen(b.dataset.invlink);
   else if(b.id==='inv-x') $('#inv-ov').hidden=true;
   else if(b.dataset.invpick!=null) invPick(INV_SUG[+b.dataset.invpick]);

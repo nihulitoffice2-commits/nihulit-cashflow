@@ -1187,6 +1187,7 @@ function fixClient(c){
   o.rules=Array.isArray(o.rules)?o.rules:[];
   // סיווג משופר (פירוט התנועה, מע״מ, הלוואות, משיכות בעלים): פעם אחת, רק לתנועות שלא סווגו ידנית
   if((o.clsV||0)<2){ o.tx.forEach(t=>{ if(!t.manual) t.cat=classify(o,t); }); o.clsV=2; }
+  if((o.clsV||0)<3){ (o.tx||[]).forEach(t=>{ if(!t.manual&&FX_RE.test((t.desc||'')+' '+(t.det||''))) t.cat=IGNORE; }); o.clsV=3; }
   delete o.cardcom; o.ccKey=typeof o.ccKey==='string'?o.ccKey:'';
   return o;
 }
@@ -1306,7 +1307,8 @@ function makeExample(){
 
 /* ---------- classification ---------- */
 const catExists=(c,id)=>id===IGNORE||c.rows.some(r=>r.id===id);
-function classify(c,t){ const k=classify0(c,t); if(k===IGNORE||!c.rows||c.rows.some(r=>r.id===k)) return k; return t.amt>0?'in_other':'vr_other'; }
+const FX_RE=/המרת\s*מט"?ח|המרת\s*מטבע|המרה\s*(ל|מ)?מט"?ח/;  // המרת מט"ח: העברה בין חשבונות של העסק, לא הכנסה ולא הוצאה
+function classify(c,t){ if(FX_RE.test((t.desc||'')+' '+(t.det||''))) return IGNORE; const k=classify0(c,t); if(k===IGNORE||!c.rows||c.rows.some(r=>r.id===k)) return k; return t.amt>0?'in_other':'vr_other'; }
 function classify0(c,t){
   const n=norm(t.desc);
   const ur=n&&c.rules.find(r=>r.kw===n);
@@ -4648,7 +4650,7 @@ function bzIncOv(){ const el=$('#bz-incov'), c=cur(), ctx=bzCtx(), t0=todayIsoF(
   // הכנסות בפועל לפי מקור: כל מה שנכנס לבנק (סליקה מקארדקום, צ'קים שהופקדו, העברות), בלי הלוואות, הזרמות בעלים ותנועות שסומנו להתעלם
   const SRC={'סליקה':'סליקה (כרטיסי אשראי)',"צ'ק":"צ'קים",'העברה בנקאית':'העברות בנקאיות','הוראת קבע':'הוראות קבע'};
   const srcOf=t=>{ const x=(t.desc||'')+' '+(t.det||'');
-    if(/מזומן/.test(x)) return 'הפקדת מזומן'; if(/מט"?ח|מטבע|המרת/.test(x)) return 'המרת מט״ח'; if(/ריבית/.test(x)) return 'ריבית';
+    if(/מזומן/.test(x)) return 'הפקדת מזומן'; if(/ריבית/.test(x)) return 'ריבית';
     if(/דיינרס|אמריקן|diners|amex/i.test(x)) return 'סליקה (כרטיסי אשראי)'; if(/זכוי|זיכוי|מבנק/.test(x)) return 'העברות בנקאיות';
     const ty=SRC[bzType(x)]; if(ty) return ty;
     return 'זיכוי ישיר מגוף או לקוח'; };  // שם של חברה/עמותה בלי מילת מפתח: כסף שהועבר ישירות מהמשלם

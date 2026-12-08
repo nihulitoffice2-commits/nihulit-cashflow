@@ -562,6 +562,10 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
 .bz-whyday ul{list-style:none;margin:0;padding:0 14px 8px}
 .bz-whyday li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed #eef2f5;font-size:14px}
 .pill.inv{background:#ffe680;color:#6b4e00;border:1px solid #f2c94c}
+#bz-expov input.xdet{width:100%;min-width:170px;box-sizing:border-box;font:inherit;font-size:14px;padding:4px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--bz-text,#1d2b3a)}
+#bz-expov input.xdet:hover{border-color:var(--bz-line,#d6dee5)}#bz-expov input.xdet:focus{border-color:#2f8f87;background:#fff;outline:none}
+#bz-expov input.xdet::placeholder{color:#9aa7b2}
+.cf-view .crm-det button,.cf-view .crm-det form,.cf-view .crm-det [type=submit]{display:none!important}
 </style>
 
 </head>
@@ -1187,6 +1191,7 @@ function fixClient(c){
   o.rules=Array.isArray(o.rules)?o.rules:[];
   // סיווג משופר (פירוט התנועה, מע״מ, הלוואות, משיכות בעלים): פעם אחת, רק לתנועות שלא סווגו ידנית
   if((o.clsV||0)<2){ o.tx.forEach(t=>{ if(!t.manual) t.cat=classify(o,t); }); o.clsV=2; }
+  (o.tx||[]).forEach(t=>{ if(t.desc&&/\)[^()\s]{1,3}\(/.test(t.desc)) t.desc=t.desc.replace(/\)([^()\s]{1,3})\(/g,'($1)'); });  // סוגריים הפוכים מקובצי בנק
   if((o.clsV||0)<3){ (o.tx||[]).forEach(t=>{ if(!t.manual&&FX_RE.test((t.desc||'')+' '+(t.det||''))) t.cat=IGNORE; }); o.clsV=3; }
   delete o.cardcom; o.ccKey=typeof o.ccKey==='string'?o.ccKey:'';
   return o;
@@ -3642,7 +3647,7 @@ function bzWhy(ctx){ const D=ctx.D, R=ctx.R; if(!D||!D.days||!D.days.length) ret
   const t0=todayIsoF(), od=R.openDate||'', stale=od&&dDays(od,t0)>2;
   let h='<div class="bz-why"><div class="bz-sec" style="margin-top:14px"><h2 style="font-size:17px">למה היתרה משתנה?</h2><span class="hint">הימים עם השינוי הגדול. לחיצה על יום מציגה מה בדיוק נכנס ויוצא בו</span></div>';
   if(stale){ const mv=days[0].ev.filter(e=>e.orig&&e.orig<days[0].d), mvOut=mv.filter(e=>e.amt<0).reduce((a,e)=>a-e.amt,0), mvIn=mv.filter(e=>e.amt>0).reduce((a,e)=>a+e.amt,0);
-    h+=`<div class="bz-whynote"><b>שימו לב: דף הבנק מעודכן רק עד ${fmtDate(od)}.</b> היתרה ${bzS(R.opening||0)} היא היתרה של אותו יום, ולא של היום. כל מה שהיה צפוי לרדת או להיכנס מאז ועוד לא רואים אותו בבנק נספר היום${mv.length?` (הוצאות ${bzS(mvOut)}, הכנסות ${bzS(mvIn)})`:''}. לכן יש ירידה חדה היום. אחרי העלאת דף בנק עדכני, מה שכבר ירד או נכנס בפועל ייכלל ביתרה, והתמונה תתעדכן.</div>`; }
+    h+=`<div class="bz-whynote"><b>שימו לב: דף הבנק מעודכן רק עד ${fmtDate(od)}.</b> היתרה ${bzS(R.opening||0)} היא היתרה של אותו יום, ולא של היום. כל מה שהיה צפוי לרדת או להיכנס מאז ועוד לא רואים אותו בבנק נספר היום${mv.length?` (הוצאות ${bzS(mvOut)}, הכנסות ${bzS(mvIn)})`:''}.${mvOut>mvIn+1000?' לכן יש ירידה חדה היום.':mvIn>mvOut+1000?' לכן יש עלייה היום.':''} אחרי העלאת דף בנק עדכני, מה שכבר ירד או נכנס בפועל ייכלל ביתרה, והתמונה תתעדכן.</div>`; }
   if(!big.length) return h+'<div class="hint" style="padding:8px 2px">אין ימים עם שינוי חריג בתקופה.</div></div>';
   big.forEach((x,i)=>{ const li=e=>`<li><span>${esc(e.name)}${e.orig&&e.orig<x.d?` <span class="hint">(מועד מקורי ${fmtDate(e.orig)}, עדיין לא נראה בבנק)</span>`:''}</span><b class="${e.amt<0?'bz-neg':'bz-pos'}">${e.amt<0?'-':'+'}${fmt(Math.abs(Math.round(e.amt)))}</b></li>`; const prev=x.bal-x.net, ev=x.ev.slice().sort((a,b)=>a.amt-b.amt), out=ev.filter(e=>e.amt<0), inc=ev.filter(e=>e.amt>0).reverse(), cap=L=>L.length>8?L.slice(0,7).map(li).join('')+`<li><span>ועוד ${L.length-7} תנועות קטנות</span><b class="${L[0].amt<0?'bz-neg':'bz-pos'}">${L[0].amt<0?'-':'+'}${fmt(Math.round(Math.abs(L.slice(7).reduce((a,e)=>a+e.amt,0))))}</b></li>`:L.map(li).join('');
         h+=`<details class="bz-whyday"${i===0&&x.net<0?' open':''}><summary><span>${x.d===t0?'היום, ':''}${fmtDate(x.d)}</span><span class="${x.net<0?'bz-neg':'bz-pos'}">${x.net<0?'ירידה של ':'עלייה של '}${fmt(Math.abs(Math.round(x.net)))} ₪</span><span class="hint">${bzS(prev)} ← ${bzS(x.bal)}</span></summary>
@@ -4097,7 +4102,7 @@ function lnCalc(c,l){ const bd=l.baseDate||'0000', A=lnAuto(c,l), M=(l.pays||[])
 const lnSuggest=c=>{ const S={}; (c.tx||[]).forEach(t=>{ if(t.amt<0&&/הלווא|הלוא|loan/i.test(t.desc||'')){ const k=bzNorm(t.desc); S[k]=(S[k]||0)+1; } }); return Object.entries(S).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,6); };
 function bzLoans(){ const el=$('#bz-loans'), c=cur(); if(!c){ el.innerHTML=bzNoData(); return; } c.loans=c.loans||[];
   $('#bz-hx').innerHTML=VIEW?'':'<button class="btn primary" type="button" data-lnadd="1">+ הלוואה חדשה</button>';
-  const L=c.loans.map(l=>({l,...lnCalc(c,l)})), tot=L.reduce((a,x)=>a+x.rem,0), m30=isoAddDays(todayIsoF(),-30), paid30=L.reduce((a,x)=>a+x.all.filter(p=>p.d>=m30).reduce((s,p)=>s+p.amt,0),0);
+  const L=c.loans.map(l=>({l,...lnCalc(c,l)})).filter(x=>!VIEW||x.l.lender||+x.l.base||x.all.length), tot=L.reduce((a,x)=>a+x.rem,0), m30=isoAddDays(todayIsoF(),-30), paid30=L.reduce((a,x)=>a+x.all.filter(p=>p.d>=m30).reduce((s,p)=>s+p.amt,0),0);
   const SRC={bank:'בנק',card:'חברת אשראי',other:'אחר (גוף פרטי, ספק, משפחה...)'}, sug=lnSuggest(c);
   const fld=(l,f,lab,type,ph)=>VIEW?`<div class="ln-f"><span>${lab}</span><b>${esc(f==='taken'&&l[f]?fmtDate(l[f]):l[f]||'—')}</b></div>`:`<label class="ln-f"><span>${lab}</span><input data-lnf="${f}" ${type?`type="${type}"`:''} value="${esc(l[f]||'')}" placeholder="${esc(ph||'')}" maxlength="120"${f==='kw'?' list="ln-kw"':''}></label>`;
   const row=x=>{ const l=x.l, open=LN_OPEN.has(l.id);
@@ -4179,7 +4184,7 @@ function bzCrm(){ const el=$('#bz-crm'), c=cur(); if(!c){ el.innerHTML=bzNoData(
   const all=crmOf(), q=CRM_Q.trim();
   const L=all.filter(x=>(!CRM_P||(x.buys||[]).some(b=>b.product===CRM_P)||(x.interests||[]).some(i=>i.startsWith(CRM_P)))
     &&(CRM_S==='all'||(CRM_S==='debt'?crmTotals(x).debt>0:x.status===CRM_S))&&(!q||smartMatch(crmRowText(x),q,(x.buys||[]).map(b=>+b.amount||0))))
-    .sort((a,b)=>String(a.name).localeCompare(String(b.name),'he'));
+    .sort((a,b)=>{ const ja=!/[א-תA-Za-z]{2}/.test(a.name||'')||/@|\d{5}/.test(a.name||''), jb=!/[א-תA-Za-z]{2}/.test(b.name||'')||/@|\d{5}/.test(b.name||''); return ja!==jb?(ja?1:-1):String(a.name).localeCompare(String(b.name),'he'); });
   const T=L.map(crmTotals), sAmt=sum(T.map(t=>t.amt)), sDebt=sum(T.map(t=>t.debt)), nUnk=T.filter(t=>t.unk).length;
   const cust=all.filter(x=>x.status==='customer').length, leads=all.length-cust;
   const pbox=CRM_PBOX&&!VIEW?`<div class="bz-box crm-pbox"><div class="bz-sec"><h2 style="font-size:16px">רשימת המוצרים</h2><span class="hint">משמשת בכרטיסי הלקוחות, בסינון ובסקירת ההכנסות. שינוי שם מתעדכן בכל הרכישות</span></div>
@@ -4187,7 +4192,7 @@ function bzCrm(){ const el=$('#bz-crm'), c=cur(); if(!c){ el.innerHTML=bzNoData(
      <form class="actions" id="crm-padd" style="margin-top:8px"><input name="n" placeholder="שם מוצר חדש" maxlength="60" required aria-label="שם מוצר חדש"><button class="btn sm" type="submit">+ הוספת מוצר</button></form></div>`:'';
   const chips=x=>[...(x.buys||[]).map(b=>`<span class="pill crm-buy">${esc(crmProdLabel(b))}</span>`),...(x.interests||[]).map(i=>`<span class="pill crm-int" title="מתעניינת">${esc(i)}</span>`)].join(' ');
   const rows=L.slice(0,CRM_N).map((x,i)=>{ const t=T[i], open=CRM_OPEN===x._id;
-    return `<tr class="clk${open?' open':''}" data-crmrow="${esc(x._id)}" tabindex="0" aria-expanded="${open}"><td><span aria-hidden="true">${open?'▾':'▸'}</span> <b>${esc(x.name||'ללא שם')}</b>${x.status==='lead'?' <span class="pill warn" style="font-size:11px">מתעניינת</span>':''}</td><td dir="ltr" style="text-align:right">${esc(x.phone||'')}</td><td class="crm-m">${esc(x.email||'')}</td><td class="crm-chips">${chips(x)}</td><td class="n">${t.amt?bzM(t.amt):''}</td><td class="n in">${t.paid?bzM(t.paid):''}</td><td class="n">${t.debt>0?`<b class="bz-neg">${bzM(t.debt)}</b>`:t.unk?'<span class="hint" title="אין מספיק מידע על התשלום">לבדיקה</span>':(t.amt?'<span class="pill good" style="font-size:11px">אין</span>':'')}</td></tr>`
+    return `<tr class="clk${open?' open':''}" data-crmrow="${esc(x._id)}" tabindex="0" aria-expanded="${open}"><td><span aria-hidden="true">${open?'▾':'▸'}</span> <b>${esc(x.name||'ללא שם')}</b>${x.status==='lead'?' <span class="pill warn" style="font-size:11px">מתעניינת</span>':''}</td><td dir="ltr" style="text-align:right">${esc(x.phone||'')}</td><td class="crm-m" dir="ltr" style="text-align:right">${esc(x.email||'')}</td><td class="crm-chips">${chips(x)}</td><td class="n">${t.amt?bzM(t.amt):''}</td><td class="n in">${t.paid?bzM(t.paid):''}</td><td class="n">${t.debt>0?`<b class="bz-neg">${bzM(t.debt)}</b>`:t.unk?'<span class="hint" title="אין מספיק מידע על התשלום">לבדיקה</span>':(t.amt?'<span class="pill good" style="font-size:11px">אין</span>':'')}</td></tr>`
      +(open?`<tr class="crm-det"><td colspan="7">${crmCard(c,x,P)}</td></tr>`:''); }).join('');
   el.innerHTML=`<div class="bz-sum"><div><span>לקוחות</span><b>${cust}</b><span class="hint">${leads} מתעניינות</span></div><div><span>סך הרכישות${L.length<all.length?' (בסינון)':''}</span><b class="bz-pos">${bzS(sAmt)}</b></div><div><span>חובות פתוחים</span><b class="${sDebt?'bz-neg':''}">${bzS(sDebt)}</b><span class="hint">${nUnk?nUnk+' לקוחות לבדיקה':''}</span></div><div><span>מוצגות</span><b>${L.length}</b><span class="hint">מתוך ${all.length}</span></div></div>
    ${pbox}<div class="status" id="crm-st">${BZ_MSG.crm||''}</div>
@@ -4595,9 +4600,9 @@ function bzDsOne(id,recs,M,opts){ // recs: {m,type,amt}
 function bzBarMonths(M){ if(M.length>=6) return M; const out=[]; for(let i=5;i>=0;i--) out.push(ymAdd(M[M.length-1],-i)); return out; }
 function expRecords(c){ const cc=ccRowsAll(c), ccM=new Set(cc.map(r=>String(r.d||'').slice(0,7))), t0=todayIsoF(), out=[];
   (c.tx||[]).forEach(t=>{ if(!(t.amt<0)||!t.d||t.cat===IGNORE) return; if(CC_BANK_RE.test(t.desc||'')&&ccM.has(t.d.slice(0,7))) return;
-    out.push({d:t.d,m:t.d.slice(0,7),amt:-t.amt,type:t.cat?catLabel(c,t.cat):'לא מסווג',desc:t.desc||'',det:t.det||'',src:CC_BANK_RE.test(t.desc||'')?'חיוב כרטיס (ללא פירוט)':'בנק',key:'tx:'+t.id}); });
+    out.push({d:t.d,m:t.d.slice(0,7),amt:-t.amt,type:t.cat?catLabel(c,t.cat):'לא מסווג',desc:t.desc||'',det:t.det||'',udet:t.det||'',src:CC_BANK_RE.test(t.desc||'')?'חיוב כרטיס (ללא פירוט)':'בנק',key:'tx:'+t.id}); });
   cc.forEach(r=>{ if(!r.d||!(r.amt>0)||r.d>t0) return; const cat=classify(c,{desc:r.m||'',amt:-r.amt}); if(cat===IGNORE) return;
-    out.push({d:r.d,m:r.d.slice(0,7),amt:r.amt,type:catLabel(c,cat),desc:r.m||'',det:r.n>1?`תשלום ${r.k} מתוך ${r.n}`:'',src:'כרטיס אשראי',key:'cc:'+r.id}); });
+    out.push({d:r.d,m:r.d.slice(0,7),amt:r.amt,type:catLabel(c,cat),desc:r.m||'',det:r.n>1?`תשלום ${r.k} מתוך ${r.n}`:'',src:'כרטיס אשראי',key:'cc:'+r.id,udet:r.udet||''}); });
   return out; }
 function bzExpOv(){ const el=$('#bz-expov'), c=cur(); if(!c){ el.innerHTML=bzNoData(); return; }
   $('#bz-hx').innerHTML=bzPerSel('bz-xp',BZ_XP,BZ_XPERS);
@@ -4621,9 +4626,16 @@ function bzExpOv(){ const el=$('#bz-expov'), c=cur(); if(!c){ el.innerHTML=bzNoD
    const fb=(v,l,n)=>`<button class="btn xs ${BZ_INVF===v?'primary':'ghost'}" type="button" data-invf="${v}">${l}${n!=null?' ('+n+')':''}</button>`;
    return `<div class="bz-sec" style="margin-top:18px" id="bz-invsec"><h2>חשבוניות להוצאות בתקופה</h2><span style="display:flex;gap:6px;flex-wrap:wrap">${fb('no','אין חשבונית',noInv.length)}${fb('yes','יש חשבונית',gotInv.length)}${fb('all','הכל')}</span></div>
    <div class="hint" style="margin:-4px 0 8px">נבדק אוטומטית מול ${c.driveFolder?'תיקיית הקבלות בדרייב':'הדרייב (עוד לא חוברה תיקייה, במסך „חשבונות בנק”)'} ומול סאמיט, לפי סכום, תאריך ושם הספק. לא צריך לקשר ידנית.</div>
-   <div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>סוג</th><th class="n">סכום</th><th>חשבונית</th></tr></thead><tbody>
-   ${L.slice(0,300).map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td class="n out">${bzM(-r.amt)}</td><td class="st">${invCell(stOf(r),r.key,true)}</td></tr>`).join('')||'<tr><td colspan="5" class="hint">אין הוצאות ברשימה הזו</td></tr>'}</tbody></table></div>`; })():''}`; }
+   <div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>פירוט</th><th>סוג</th><th class="n">סכום</th><th>חשבונית</th></tr></thead><tbody>
+   ${L.slice(0,300).map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}</td><td style="white-space:normal">${VIEW?esc(r.udet||''):`<input class="xdet" data-xdet="${esc(r.key)}" value="${esc(r.udet||'')}" placeholder="הוספת פירוט" maxlength="200" aria-label="פירוט ההוצאה" title="כותבים פירוט חופשי, ולוחצים Enter או יוצאים מהשדה כדי לשמור">`}</td><td>${esc(r.type)}</td><td class="n out">${bzM(-r.amt)}</td><td class="st">${invCell(stOf(r),r.key,true)}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">אין הוצאות ברשימה הזו</td></tr>'}</tbody></table></div>`; })():''}`; }
 
+// פירוט ידני להוצאה: בתנועת בנק נשמר כפירוט התנועה (כמו במסך חשבונות בנק), בעסקת אשראי בשדה נפרד
+document.addEventListener('change',e=>{ const t=e.target; if(!t.dataset||t.dataset.xdet==null) return; const T=invTarget(t.dataset.xdet); if(!T) return;
+  const v=t.value.replace(/\s+/g,' ').trim().slice(0,200), o=T.obj;
+  if(t.dataset.xdet.startsWith('tx:')){ if(v){ o.det=v; o.detM=1; } else { delete o.det; delete o.detM; } }
+  else { if(v) o.udet=v; else delete o.udet; }
+  saveSoon(); toast(v?'הפירוט נשמר':'הפירוט נמחק'); });
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.xdet!=null){ e.preventDefault(); e.target.blur(); } });
 /* הכנסות לפי מוצר */
 const UNASG='לא משויך למוצר';
 const custKey=s=>String(s||'').replace(/\s*\(\d+\/\d+\)\s*$/,'').replace(/["'״׳.,\-–()]/g,' ').replace(/\s+/g,' ').trim();
@@ -4929,7 +4941,7 @@ function viewHeader(){
 }
 function lockView(){
   const ok=new Set(['tx-q','tx-cat','tx-st','hf-base','hf-avg','hf-from','hf-to','hf-range','hf-pf','hf-pt']);
-  const lock=()=>$$('.app input,.app select,.app textarea').forEach(el=>{ if(!ok.has(el.id)&&!el.matches('[data-hfmon],select.bz-tool,.bz-gq,#bz-dn,#bz-fper,#bz-ifp,#bz-per,#bz-per2')&&!el.disabled) el.disabled=true; });
+  const lock=()=>$$('.app input,.app select,.app textarea').forEach(el=>{ if(!ok.has(el.id)&&!el.matches('[data-hfmon],select.bz-tool,.bz-gq,#bz-dn,#bz-fper,#bz-ifp,#bz-per,#bz-per2,#crm-q,#crm-p,#crm-s,#rc-q,#cc-q,#cx-q,#cx-card,#bk-days,#cc-h')&&!el.disabled) el.disabled=true; });
   lock(); new MutationObserver(lock).observe($('.app'),{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
 }
 async function boot(){

@@ -3850,7 +3850,13 @@ function bzOverview(){ const el=$('#bz-ov'), ctx=bzCtx(); if(!ctx){ el.innerHTML
   bzDsSet('src',dep,wd);
   // לפי סוג (קטגוריה)
   const from2=bzPerFrom(BZ_PER2,c,t0), dep2={}, wd2={};
-  (c.tx||[]).filter(t=>t.d>=from2&&t.d<=t0&&t.cat!==IGNORE).forEach(t=>{ const o=t.amt>0?dep2:wd2, k=t.cat?catLabel(c,t.cat):'לא מסווג'; o[k]=(o[k]||0)+Math.abs(t.amt); });
+  (c.tx||[]).filter(t=>t.d>=from2&&t.d<=t0&&t.cat!==IGNORE&&t.amt<0).forEach(t=>{ const k=t.cat?catLabel(c,t.cat):'לא מסווג'; wd2[k]=(wd2[k]||0)+Math.abs(t.amt); });
+  // הכנסות לפי מוצר: עסקאות האשראי מפירוט קארדקום לפי המוצר, ומה שנכנס לבנק שלא דרך סליקה לפי הסוג
+  const ccT=(c.ccTx||[]), ccLast=ccT.reduce((m,t)=>t.d>m?t.d:m,'');
+  ccT.filter(t=>t.d>=from2&&t.d<=t0&&+t.amt).forEach(t=>{ const k=prodCanon(t.product); dep2[k]=(dep2[k]||0)+(+t.amt); });
+  (c.tx||[]).filter(t=>t.amt>0&&t.d>=from2&&t.d<=t0&&t.cat!==IGNORE&&t.cat!=='in_loans').forEach(t=>{ const x=(t.desc||'')+' '+(t.det||''), ty=bzType(x); if(ty==='סליקה'&&ccT.length) return;
+    const k=ty==='סליקה'?'סליקה (בלי פירוט מוצר)':ty==="צ'ק"?"צ'קים":/מזומן/.test(x)?'הפקדת מזומן':'העברות בנקאיות'; dep2[k]=(dep2[k]||0)+t.amt; });
+  const ccNote=ccT.length?(ccLast<t0&&ccLast<isoAddDays(t0,-3)?`הכנסות באשראי לפי מוצר, מפירוט קארדקום שמעודכן עד ${fmtDate(ccLast)}`:'הכנסות באשראי לפי מוצר, מפירוט קארדקום'):'';
   bzDsSet('cat',dep2,wd2,['הכנסות','הוצאות']);
   // צפי
   const nF=BZ_FPER==='eom'?dDays(t0,lastDayOf(thisYm()))+1:+BZ_FPER, fd=D.days.filter(x=>x.d>=t0).slice(0,nF), dep3={}, wd3={};
@@ -3873,12 +3879,30 @@ function bzOverview(){ const el=$('#bz-ov'), ctx=bzCtx(); if(!ctx){ el.innerHTML
     <div class="bz-sec"><h2>הפקדות ומשיכות לפי מקור</h2>${/day|week/.test(BZ_PER)?`<span class="hint">${bzPerLab(BZ_PER,from,c)}</span>`:''}${bzPerSel('bz-per',BZ_PER,BZ_PERS)}</div>
       ${bzDsBox('src')}
   </div>
-  <div class="bz-sec" style="margin-top:22px"><h2>הכנסות והוצאות לפי סוג</h2>${/day|week/.test(BZ_PER2)?`<span class="hint">${bzPerLab(BZ_PER2,from2,c)}</span>`:''}${bzPerSel('bz-per2',BZ_PER2,BZ_PERS)}</div>
+  <div class="bz-sec" style="margin-top:22px"><h2>הכנסות והוצאות לפי סוג</h2>${/day|week/.test(BZ_PER2)?`<span class="hint">${bzPerLab(BZ_PER2,from2,c)}</span>`:''}${ccNote?`<span class="hint">${ccNote}</span>`:''}${bzPerSel('bz-per2',BZ_PER2,BZ_PERS)}</div>
   ${bzDsBox('cat')}
   <div class="bz-sec" style="margin-top:22px"><h2>צפי הכנסות והוצאות</h2><span class="hint">${fmtDate(t0)} עד ${fmtDate(fEnd)}</span>${bzPerSel('bz-fper',BZ_FPER,BZ_FPERS)}</div>
   ${bzDsBox('fc')}`;
   }
 
+
+/* שם מוצר אחיד מתוך תיאור העסקה בקארדקום: „H14 - תוכנית הגרעין 14 (תשלום 5 מתוך 10)” → „תוכנית הגרעין 14” */
+function prodCanon(p){ const x=String(p||'').replace(/[״"]/g,'').replace(/ג['׳]ים/g,'גים'), num=re=>{ const m=x.match(re); return m?' '+m[1]:''; };
+  if(/גרעין/.test(x)) return 'תוכנית הגרעין'+num(/גרעין\s*(?:מחזור\s*)?(\d{1,2})/);
+  if(/גולדטים/.test(x)) return 'גולדטים'+num(/גולדטים\s*(\d{1,2})/);
+  if(/גים\s*-?\s*ביז|גימביז/.test(x)) return 'גימביז - מועדון';
+  if(/ביז\s*-?\s*אפ\s*מנטור|ביזאפ\s*מנטור/.test(x)) return 'ביז-אפ מנטור'+num(/מנטור\s*(?:מחזור\s*)?(\d{1,2})/);
+  if(/פרופיט/.test(x)) return 'פרופיט 7';
+  if(/ביזאונקי/.test(x)) return 'ביזאונקי';
+  if(/פגיש[הת]\s*י?יעוץ|ייעוץ|יעוץ/.test(x)) return 'פגישות ייעוץ';
+  if(/ליווי אישי/.test(x)) return 'ליווי אישי';
+  if(/YAMMA|יום נופש/i.test(x)) return 'יום נופש עצמאיות';
+  if(/וובינר|המהפנטת/.test(x)) return 'וובינרים';
+  if(/חילוץ/.test(x)) return 'חילוץ';
+  if(/נבחרת/.test(x)) return 'הנבחרת';
+  if(/מקלדת הכסף/.test(x)) return 'מקלדת הכסף';
+  const y=x.replace(/^[A-Za-z0-9]{1,6}\s*-\s*/,'').replace(/\(.*?\)/g,'').replace(/\s+עבור\s.*$/,'').replace(/[;=].*$/,'').replace(/\s+/g,' ').trim().replace(/^(.+?) - \1$/,'$1');
+  return !y||/^תשלום$|^חיוב/.test(y)?'אחר':y.slice(0,40); }
 /* --- תזרים יומי --- */
 let BZ_DN=30, BZ_DMODE='sum', BZ_DOPEN=new Set();
 function bzDaily(){ const el=$('#bz-daily'), ctx=bzCtx(); if(!ctx){ el.innerHTML=bzNoData(); return; }

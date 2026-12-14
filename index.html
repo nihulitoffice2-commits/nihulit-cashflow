@@ -592,6 +592,7 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
 .inc-tbl tr.inc-yes td{background:#fff6cc}
 .inc-tbl tr.inc-yes:hover td{background:#ffef9e}
 .cf-view #bz-expov>*{display:none!important}.cf-view #bz-expov>#bz-invsec~*{display:block!important}.cf-view #bz-expov>#bz-invsec{display:flex!important}
+.rc-ck{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#5b6b7a;cursor:pointer;white-space:nowrap}.rc-ck input{width:16px;height:16px;accent-color:#1f7d5c}.rc-ck.on{color:#1b5e3a;font-weight:600}
 </style>
 
 </head>
@@ -1976,7 +1977,8 @@ function ccRowsAll(c){ const out=[]; (c&&c.ccStmt||[]).forEach(f=>(f.rows||[]).f
   out.push(r); })); return out; }
 const driveUrl=fid=>'https://drive.google.com/file/d/'+encodeURIComponent(fid)+'/view';
 function invCell(s,key,ro){ if(!s) return ''; const [l,cls]=RC_ST[s.st]||['—',''];
-  return `<span class="pill ${cls}">${l}</span>${s.info?`<span class="hint">${esc(s.info)}</span>`:''}${s.fid?`<span class="invacts"><a class="invlink" href="${driveUrl(s.fid)}" target="_blank" rel="noopener">פתיחת החשבונית ↗</a></span>`:''}`; }
+  const lk=key&&!ro&&!VIEW&&(s.st==='gotx'||s.st==='nox'||s.st==='wait'||s.st==='partial')?`<button class="${s.st==='gotx'?'bz-link':'btn ghost xs'}" type="button" data-invlink="${esc(key)}">${s.st==='gotx'?'החלפה':'קישור מהדרייב'}</button>`:'';
+  return `<span class="pill ${cls}">${l}</span>${s.info?`<span class="hint">${esc(s.info)}</span>`:''}${s.fid||lk?`<span class="invacts">${s.fid?`<a class="invlink" href="${driveUrl(s.fid)}" target="_blank" rel="noopener">פתיחת החשבונית ↗</a>`:''}${lk}</span>`:''}`; }
 const dayDiff=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5);
 
 /* התאמה חכמה של הוצאות לקבלות מהדרייב: כל זוג הוצאה-מסמך מקבל ציון (הפרש סכום, מרחק תאריכים, שם הספק בתיאור),
@@ -4723,7 +4725,7 @@ function bzExpOv(){ const el=$('#bz-expov'), c=cur(); if(!c){ el.innerHTML=bzNoD
    return `<div class="bz-sec" style="margin-top:18px" id="bz-invsec"><h2>${VIEW?'כל ההוצאות בתקופה':'חשבוניות להוצאות בתקופה'}</h2><span style="display:flex;gap:6px;flex-wrap:wrap">${fb('no','אין חשבונית',noInv.length)}${fb('yes','יש חשבונית',gotInv.length)}${fb('all','הכל')}</span></div>${VIEW?'':`<div class="actions" style="margin:0 0 8px">${c.driveFolder?`<button class="btn sm" type="button" id="drv-sync">עדכון חשבוניות מהדרייב</button>`:''}<button class="btn sm ghost" type="button" id="drv-set">${c.driveFolder?'החלפת תיקיית החשבוניות בדרייב':'חיבור תיקיית החשבוניות בדרייב'}</button></div><div id="drv-slot"></div>`}
    <div class="hint" style="margin:-4px 0 8px">נבדק אוטומטית מול ${c.driveFolder?'תיקיית הקבלות בדרייב':'הדרייב (עוד לא חוברה תיקייה, במסך „חשבונות בנק”)'} ומול סאמיט, לפי סכום, תאריך ושם הספק. לא צריך לקשר ידנית.</div>
    <div class="tscroll bz-box"><table class="bz-tbl"><thead><tr><th>תאריך</th><th>תיאור</th><th>פירוט</th><th>סוג</th><th class="n">סכום</th><th>חשבונית</th></tr></thead><tbody>
-   ${L.slice(0,300).map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}</td><td style="white-space:normal">${VIEW?esc(r.udet||''):`<input class="xdet" data-xdet="${esc(r.key)}" value="${esc(r.udet||'')}" placeholder="הוספת פירוט" maxlength="200" aria-label="פירוט ההוצאה" title="כותבים פירוט חופשי, ולוחצים Enter או יוצאים מהשדה כדי לשמור">`}</td><td>${esc(r.type)}</td><td class="n out">${bzM(-r.amt)}</td><td class="st">${invCell(stOf(r),r.key,true)}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">אין הוצאות ברשימה הזו</td></tr>'}</tbody></table></div>`; })():''}`; }
+   ${L.slice(0,300).map(r=>`<tr><td>${fmtDate(r.d)}</td><td>${esc(r.desc)}</td><td style="white-space:normal">${VIEW?esc(r.udet||''):`<input class="xdet" data-xdet="${esc(r.key)}" value="${esc(r.udet||'')}" placeholder="הוספת פירוט" maxlength="200" aria-label="פירוט ההוצאה" title="כותבים פירוט חופשי, ולוחצים Enter או יוצאים מהשדה כדי לשמור">`}</td><td>${esc(r.type)}</td><td class="n out">${bzM(-r.amt)}</td><td class="st">${invCell(stOf(r),r.key)}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">אין הוצאות ברשימה הזו</td></tr>'}</tbody></table></div>`; })():''}`; }
 
 // פירוט ידני להוצאה: בתנועת בנק נשמר כפירוט התנועה (כמו במסך חשבונות בנק), בעסקת אשראי בשדה נפרד
 document.addEventListener('change',e=>{ const t=e.target; if(!t.dataset||t.dataset.xdet==null) return; const T=invTarget(t.dataset.xdet); if(!T) return;
@@ -4761,15 +4763,16 @@ function incAllRows(c){ const out=[], cc=c.ccTx||[], ccMin=cc.reduce((m,t)=>!m||
     if(src==="צ'ק"){ const q=chqs.find(x=>Math.abs((+x.amount||0)-t.amt)<=1&&Math.abs(dayDiff(t.d,x.date||x.d||t.d))<=10); if(q&&q.cust) who=q.cust; }
     out.push({key:'tx:'+t.id,obj:t,d:t.d,m:t.d.slice(0,7),src,who,what:ty==='סליקה'?'סליקה (סכום כולל)':(t.det||''),full:t.desc||'',amt:t.amt}); });
   return out.sort((a,b)=>a.d<b.d?1:-1); }
-const incHas=r=>!!((r.obj.inv&&r.obj.inv.fid)||(r.rs&&r.rs.st==='ok'));
-function incInvCell(r){ const v=r.obj.inv;
-  if(v&&v.fid) return `<a class="invbadge yes" href="${driveUrl(v.fid)}" target="_blank" rel="noopener" title="${esc([v.sup,v.num?'מס׳ '+v.num:''].filter(Boolean).join(' · '))}">✓ חשבונית מקושרת</a>${VIEW?'':`<button class="bz-link" type="button" data-invlink="${esc(r.key)}" style="margin-right:6px">החלפה</button>`}`;
-  if(r.rs&&r.rs.st==='ok') return `<span class="invbadge yes" title="${esc(r.rs.info||'סומן שיש קבלה')}">✓ יש קבלה</span>${r.rs.info?`<span class="hint" style="display:block">${esc(r.rs.info)}</span>`:''}${VIEW?'':`<button class="bz-link" type="button" data-invlink="${esc(r.key)}">קישור קובץ מהדרייב</button>`}`;
-  return VIEW?'<span class="hint">—</span>':`<button class="btn ghost xs" type="button" data-invlink="${esc(r.key)}">קישור חשבונית</button>`; }
+const incHas=r=>!!(r.obj.rcpt==='ok'||(r.obj.inv&&r.obj.inv.fid)||(r.rs&&r.rs.st==='ok'));
+function incInvCell(r){ const on=incHas(r);
+  if(VIEW) return on?'<span class="rc-ck on">✓ הופקה קבלה</span>':'';
+  return `<label class="rc-ck${on?' on':''}"><input type="checkbox" data-rcptck="${esc(r.key)}"${on?' checked':''}> הופקה קבלה</label>`; }
+document.addEventListener('change',e=>{ const t=e.target; if(!t.dataset||t.dataset.rcptck==null) return; const T=invTarget(t.dataset.rcptck); if(!T) return;
+  if(t.checked) T.obj.rcpt='ok'; else if(T.key.startsWith('tx:')) T.obj.rcpt='none'; else delete T.obj.rcpt; saveSoon(); toast(t.checked?'סומן: הופקה קבלה':'הסימון הוסר'); setTimeout(()=>bzRender(),40); });
 function incTableHtml(c,inP){ const RM=rcMatch(c), all=incAllRows(c).filter(inP); all.forEach(r=>{ if(r.key.startsWith('tx:')) r.rs=RM.res[r.obj.id]||null; }); const yes=all.filter(incHas), no=all.filter(r=>!incHas(r)), L=BZ_INCF==='yes'?yes:BZ_INCF==='no'?no:all, T=L.reduce((a,r)=>a+r.amt,0);
-  return `<div class="bz-sec"><h2>כל ההכנסות בתקופה</h2><span class="bz-invf" role="group" aria-label="סינון לפי חשבונית"><button type="button" data-incf="all" aria-pressed="${BZ_INCF==='all'}">הכול (${all.length})</button><button type="button" data-incf="yes" aria-pressed="${BZ_INCF==='yes'}">עם חשבונית (${yes.length})</button><button type="button" data-incf="no" aria-pressed="${BZ_INCF==='no'}">בלי חשבונית (${no.length})</button></span></div>
+  return `<div class="bz-sec"><h2>כל ההכנסות בתקופה</h2><span class="bz-invf" role="group" aria-label="סינון לפי חשבונית"><button type="button" data-incf="all" aria-pressed="${BZ_INCF==='all'}">הכול (${all.length})</button><button type="button" data-incf="yes" aria-pressed="${BZ_INCF==='yes'}">הופקה קבלה (${yes.length})</button><button type="button" data-incf="no" aria-pressed="${BZ_INCF==='no'}">עוד לא הופקה (${no.length})</button></span></div>
   <div class="hint" style="margin:-4px 0 8px">מקארדקום: כל עסקה עם הלקוח והמוצר. מהבנק: העברות, צ'קים והפקדות. הסליקה מהבנק לא נספרת פעמיים. סה״כ ברשימה: ${bzS(T)}</div>
-  ${L.length?`<div class="tscroll bz-box"><table class="bz-tbl inc-tbl"><thead><tr><th>תאריך</th><th>מקור</th><th>ממי</th><th>מוצר / פירוט</th><th class="n">סכום</th><th>חשבונית</th></tr></thead><tbody>${L.slice(0,300).map(r=>`<tr${incHas(r)?' class="inc-yes"':''}><td>${fmtDate(r.d)}</td><td><span class="inc-src">${esc(r.src)}</span></td><td>${esc(r.who)}</td><td title="${esc(r.full)}">${esc(r.what||'')}</td><td class="n in">${bzM(r.amt)}</td><td class="st">${incInvCell(r)}</td></tr>`).join('')}</tbody></table></div>${L.length>300?`<div class="hint">מוצגות 300 מתוך ${L.length}</div>`:''}`:'<div class="hint" style="padding:8px">אין הכנסות בתקופה.</div>'}`; }
+  ${L.length?`<div class="tscroll bz-box"><table class="bz-tbl inc-tbl"><thead><tr><th>תאריך</th><th>מקור</th><th>ממי</th><th>מוצר / פירוט</th><th class="n">סכום</th><th>קבלה</th></tr></thead><tbody>${L.slice(0,300).map(r=>`<tr${incHas(r)?' class="inc-yes"':''}><td>${fmtDate(r.d)}</td><td><span class="inc-src">${esc(r.src)}</span></td><td>${esc(r.who)}</td><td title="${esc(r.full)}">${esc(r.what||'')}</td><td class="n in">${bzM(r.amt)}</td><td class="st">${incInvCell(r)}</td></tr>`).join('')}</tbody></table></div>${L.length>300?`<div class="hint">מוצגות 300 מתוך ${L.length}</div>`:''}`:'<div class="hint" style="padding:8px">אין הכנסות בתקופה.</div>'}`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-incf]'); if(!b) return; BZ_INCF=b.dataset.incf; bzRender(); });
 function bzIncOv(){ const el=$('#bz-incov'), c=cur(), ctx=bzCtx(), t0=todayIsoF(); if(!c){ el.innerHTML=bzNoData(); return; }
   $('#bz-hx').innerHTML=bzPerSel('bz-ip',BZ_IP,BZ_XPERS);

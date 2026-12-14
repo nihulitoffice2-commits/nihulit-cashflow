@@ -588,6 +588,7 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
 #tab-bank #rc-sum,#tab-bank #drv-box,#tab-bank #tx-table th:nth-child(7),#tab-bank #tx-table td.st,#tab-bank label.f:has(#tx-st){display:none!important}
 .inc-tbl td{vertical-align:top}.inc-src{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#eef3f7;color:#33424f}
 #bz-side [data-bz="loans"]{display:none!important}
+[data-ds="cat"] .bz-ratio{visibility:hidden}
 </style>
 
 </head>
@@ -3861,11 +3862,13 @@ function bzOverview(){ const el=$('#bz-ov'), ctx=bzCtx(); if(!ctx){ el.innerHTML
   (c.tx||[]).filter(t=>t.d>=from2&&t.d<=t0&&t.cat!==IGNORE&&t.amt<0).forEach(t=>{ const k=t.cat?catLabel(c,t.cat):'לא מסווג'; wd2[k]=(wd2[k]||0)+Math.abs(t.amt); });
   // הכנסות לפי מוצר: עסקאות האשראי מפירוט קארדקום לפי המוצר, ומה שנכנס לבנק שלא דרך סליקה לפי הסוג
   const ccT=(c.ccTx||[]), ccLast=ccT.reduce((m,t)=>t.d>m?t.d:m,'');
-  ccT.filter(t=>t.d>=from2&&t.d<=t0&&+t.amt).forEach(t=>{ const k=prodCanon(t.product); dep2[k]=(dep2[k]||0)+(+t.amt); });
-  (c.tx||[]).filter(t=>t.amt>0&&t.d>=from2&&t.d<=t0&&t.cat!==IGNORE&&t.cat!=='in_loans').forEach(t=>{ const x=(t.desc||'')+' '+(t.det||''), ty=bzType(x); if(ty==='סליקה'&&ccT.length) return;
-    const k=ty==='סליקה'?'סליקה (בלי פירוט מוצר)':ty==="צ'ק"?"צ'קים":/מזומן/.test(x)?'הפקדת מזומן':'העברות בנקאיות'; dep2[k]=(dep2[k]||0)+t.amt; });
-  const ccNote=ccT.length?(ccLast<t0&&ccLast<isoAddDays(t0,-3)?`הכנסות באשראי לפי מוצר, מפירוט קארדקום שמעודכן עד ${fmtDate(ccLast)}`:'הכנסות באשראי לפי מוצר, מפירוט קארדקום'):'';
-  bzDsSet('cat',dep2,wd2,['הכנסות','הוצאות']);
+  // הכנסות לפי מוצר בלבד, מפירוט קארדקום. אם בתקופה שנבחרה עוד אין עסקאות בקובץ, מציגים את 30 הימים האחרונים שבקובץ
+  let pf=from2, pt=t0, inP=ccT.filter(t=>t.d>=pf&&t.d<=pt&&+t.amt), ccNote='';
+  if(!inP.length&&ccT.length){ pt=ccLast; pf=isoAddDays(ccLast,-30); inP=ccT.filter(t=>t.d>=pf&&t.d<=pt&&+t.amt); ccNote=`בתקופה שנבחרה עוד אין עסקאות בקובץ מקארדקום. מוצגים 30 הימים האחרונים שבקובץ: ${fmtDate(pf)} עד ${fmtDate(pt)}`; }
+  else if(ccT.length&&ccLast<t0&&ccLast<isoAddDays(t0,-3)) ccNote=`הכנסות לפי מוצר, מפירוט קארדקום שמעודכן עד ${fmtDate(ccLast)}`;
+  else if(!ccT.length) ccNote='כדי לראות הכנסות לפי מוצר מעלים קובץ בלשונית „פירוט מקארדקום”';
+  inP.forEach(t=>{ const k=prodCanon(t.product); dep2[k]=(dep2[k]||0)+(+t.amt); });
+  bzDsSet('cat',dep2,wd2,['הכנסות לפי מוצר','הוצאות']);
   // צפי
   const nF=BZ_FPER==='eom'?dDays(t0,lastDayOf(thisYm()))+1:+BZ_FPER, fd=D.days.filter(x=>x.d>=t0).slice(0,nF), dep3={}, wd3={};
   fd.forEach(x=>x.ev.forEach(e=>{ const o=e.amt>0?dep3:wd3, k=e.row||e.name; o[k]=(o[k]||0)+Math.abs(e.amt); }));
@@ -3887,7 +3890,7 @@ function bzOverview(){ const el=$('#bz-ov'), ctx=bzCtx(); if(!ctx){ el.innerHTML
     <div class="bz-sec"><h2>הפקדות ומשיכות לפי מקור</h2>${/day|week/.test(BZ_PER)?`<span class="hint">${bzPerLab(BZ_PER,from,c)}</span>`:''}${bzPerSel('bz-per',BZ_PER,BZ_PERS)}</div>
       ${bzDsBox('src')}
   </div>
-  <div class="bz-sec" style="margin-top:22px"><h2>הכנסות והוצאות לפי סוג</h2>${/day|week/.test(BZ_PER2)?`<span class="hint">${bzPerLab(BZ_PER2,from2,c)}</span>`:''}${ccNote?`<span class="hint">${ccNote}</span>`:''}${bzPerSel('bz-per2',BZ_PER2,BZ_PERS)}</div>
+  <div class="bz-sec" style="margin-top:22px"><h2>הכנסות לפי מוצר והוצאות לפי סוג</h2>${/day|week/.test(BZ_PER2)?`<span class="hint">${bzPerLab(BZ_PER2,from2,c)}</span>`:''}${ccNote?`<span class="hint">${ccNote}</span>`:''}${bzPerSel('bz-per2',BZ_PER2,BZ_PERS)}</div>
   ${bzDsBox('cat')}
   <div class="bz-sec" style="margin-top:22px"><h2>צפי הכנסות והוצאות</h2><span class="hint">${fmtDate(t0)} עד ${fmtDate(fEnd)}</span>${bzPerSel('bz-fper',BZ_FPER,BZ_FPERS)}</div>
   ${bzDsBox('fc')}`;

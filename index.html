@@ -2463,7 +2463,7 @@ function renderHalfKeep(){ try{ if(BZ&&BZ_NEW.has(BZ_TAB)) setTimeout(()=>bzRend
 }
 function hfSave(k,e){
   if(!hfDb) return;
-  HFE[k]=e; setTimeout(renderHalfKeep,0);
+  HFE[k]=e; setTimeout(renderHalfKeep,0); portalSoon();
   hfSaving=hfSaving.then(()=>hfDb.doc('forecastEdits/'+k).set(e)).catch(err=>{ toast(err&&err.code==='invalid_argument'?'אין הרשאה לשמור תיקונים בדף הזה':'השמירה נכשלה, נסו שוב'); });
 }
 const BK_ALL={income:'כניסות מלקוחות',loanIn:'הלוואה שהתקבלה',otherIn:'כניסות אחרות (החזרים, מענקים)',salary:'שכר עובדים',bl:'ביטוח לאומי',incomeTax:'מס הכנסה',vat:'מע״מ',loan:'החזרי הלוואות',card:'חיובי כרטיסי אשראי',rent:'שכר דירה',fee:'עמלות בנק',supplier:'תשלומים לספקים',other:'הוצאות אחרות',transfer:'העברות בין חשבונות'};
@@ -3473,7 +3473,7 @@ async function portalSyncAll(){
   const db=await realDb(); if(!db) return; crmInit();
   for(const id of DB.order){
     const c=DB.clients[id]; if(!c||c.example) continue; const k=refOf(c), pk=PK[k]; if(!pk) continue;
-    if(pk.gh&&pk.gh.pw){ try{ const g=portalSnap(c), gs=snapSig(g); if(ghLast[k]!==gs&&(c.tx.length||c.rows.some(r=>r.vals.some(v=>+v)))){ await ghWrite(db,pk.gh.pw,g,pk.gh.id); ghLast[k]=gs; } }catch(e){} }
+    if(pk.gh&&pk.gh.pw){ try{ const g=portalSnap(c), gs=snapSig(g); if(ghLast[k]!==gs&&(c.tx.length||c.rows.some(r=>r.vals.some(v=>+v)))){ await ghWrite(db,pk.gh.pw,g,pk.gh.id); if(ghLast[k]!==undefined) ghAutoSoon(); ghLast[k]=gs; } }catch(e){} }
     if(!pk.token) continue;
     let s=portalSnap(c), sig=snapSig(s); if(portalLast[k]===sig) continue;
     try{
@@ -3504,7 +3504,11 @@ function ghShareHtml(pk){
 
 /* „הפעלת הגישה עכשיו”: מריץ מיד את המשימה המתוזמנת שמעבירה את העותקים המוצפנים לדף הצפייה בגיטהאב */
 const GH_SYNC_TRIGGER='trig_01SdYbcXCr7FjcfGTeY82CTd';
-let GH_NOW_AT=0;
+let GH_NOW_AT=0, GH_AUTO_T=null;
+// עדכון אוטומטי של קישור הלקוחה: דקה וחצי אחרי שינוי בנתונים, ולכל היותר פעם ב־10 דקות
+function ghAutoSoon(){ clearTimeout(GH_AUTO_T); GH_AUTO_T=setTimeout(async()=>{ const wait=GH_NOW_AT+10*60*1000-Date.now(); if(wait>0){ GH_AUTO_T=setTimeout(()=>ghAutoSoon(),wait); return; }
+  let mcp=null; try{ mcp=window.claude?await window.claude.use('mcp'):null; }catch(e){} if(!mcp) return;
+  try{ await mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:GH_SYNC_TRIGGER,text:'עדכון אוטומטי אחרי שינוי בנתונים במערכת התזרים.'}); GH_NOW_AT=Date.now(); const st=$('#gh-now-st'); if(st) st.textContent='✓ קישור הלקוחה מתעדכן אוטומטית ('+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+')'; }catch(e){} },90*1000); }
 document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('#gh-now'); if(!b) return; const st=$('#gh-now-st');
   if(Date.now()-GH_NOW_AT<4*60*1000){ st.textContent='העדכון כבר רץ. הגישה תהיה פעילה בתוך כ־3 דקות מהלחיצה הקודמת.'; return; }
   const mcp=window.claude?await window.claude.use('mcp'):null;
@@ -4275,11 +4279,13 @@ function crmCc(c,x){ const k=custKey(x.name||''); if(!k||k.length<3) return []; 
 function bzCrm(){ const el=$('#bz-crm'), c=cur(); if(!c){ el.innerHTML=bzNoData(); return; } crmInit(); c.products=c.products||[];
   const P=[...c.products].sort((a,b)=>a.localeCompare(b,'he'));
   $('#bz-hx').innerHTML=`<input type="search" id="crm-q" style="max-width:230px;min-width:150px" placeholder="חיפוש: שם, טלפון, מוצר, ‎>5000" value="${esc(CRM_Q)}" aria-label="חיפוש לקוחות" title="כמה מילים יחד · טלפון או מייל · סכום ‎>5000 · ‎-מילה כדי להוציא">
-   <select id="crm-p" aria-label="סינון לפי מוצר"><option value="">כל המוצרים</option>${P.map(p=>`<option${CRM_P===p?' selected':''}>${esc(p)}</option>`).join('')}</select>
+   <select id="crm-p" aria-label="סינון לפי מוצר"><option value="">כל המוצרים</option>${(()=>{ const by={}; crmOf().forEach(x=>(x.buys||[]).forEach(b=>{ if(!b.product) return; const o=by[b.product]||(by[b.product]={n:new Set(),L:{}}); o.n.add(x._id); const l=crmProdLabel(b); if(l!==b.product) (o.L[l]=o.L[l]||new Set()).add(x._id); })); const col=new Intl.Collator('he',{numeric:true});
+     return Object.keys(by).sort(col.compare).map(p=>{ const o=by[p], Ls=Object.keys(o.L).sort(col.compare); return `<option value="${esc('p:'+p)}"${CRM_P==='p:'+p?' selected':''}>${esc(p)}${Ls.length?' – כל המחזורים':''} (${o.n.size})</option>`+Ls.map(l=>`<option value="${esc('l:'+l)}"${CRM_P==='l:'+l?' selected':''}>&nbsp;&nbsp;${esc(l)} (${o.L[l].size})</option>`).join(''); }).join(''); })()}</select>
    <select id="crm-s" aria-label="סינון לפי סטטוס">${[['all','כולן'],['customer','לקוחות'],['lead','מתעניינות'],['debt','עם חוב']].map(([v,l])=>`<option value="${v}"${CRM_S===v?' selected':''}>${l}</option>`).join('')}</select>`
    +(VIEW?'':`<button class="btn primary" type="button" id="crm-add">+ לקוחה חדשה</button><button class="btn" type="button" id="crm-pbtn">רשימת מוצרים</button><button class="btn" type="button" id="crm-tpl" title="קובץ אקסל ריק עם העמודות הנכונות">הורדת תבנית</button><label class="btn" for="crm-file" title="אקסל או CSV, אפשר כמה לשוניות. לקוחה קיימת (לפי טלפון, מייל או שם) מתעדכנת ולא נכנסת פעמיים">העלאת קובץ לקוחות</label><input type="file" id="crm-file" accept=".xlsx,.xls,.csv" hidden><button class="btn ghost" type="button" id="crm-exp">ייצוא לאקסל</button>`);
   const all=crmOf(), q=CRM_Q.trim();
-  const L=all.filter(x=>(!CRM_P||(x.buys||[]).some(b=>b.product===CRM_P)||(x.interests||[]).some(i=>i.startsWith(CRM_P)))
+  const PF=CRM_P.startsWith('l:')?{l:CRM_P.slice(2)}:{p:CRM_P.startsWith('p:')?CRM_P.slice(2):CRM_P};
+  const L=all.filter(x=>(!CRM_P||(x.buys||[]).some(b=>PF.l?crmProdLabel(b)===PF.l:b.product===PF.p)||(x.interests||[]).some(i=>i.startsWith(PF.l||PF.p)))
     &&(CRM_S==='all'||(CRM_S==='debt'?crmTotals(x).debt>0:x.status===CRM_S))&&(!q||smartMatch(crmRowText(x),q,(x.buys||[]).map(b=>+b.amount||0))))
     .sort((a,b)=>{ const ja=!/[א-תA-Za-z]{2}/.test(a.name||'')||/@|\d{5}/.test(a.name||''), jb=!/[א-תA-Za-z]{2}/.test(b.name||'')||/@|\d{5}/.test(b.name||''); return ja!==jb?(ja?1:-1):String(a.name).localeCompare(String(b.name),'he'); });
   const T=L.map(crmTotals), sAmt=sum(T.map(t=>t.amt)), sDebt=sum(T.map(t=>t.debt)), nUnk=T.filter(t=>t.unk).length;
@@ -4338,14 +4344,14 @@ document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.
   if(b.id==='crm-more'){ CRM_N+=300; bzRender(); return; }
   if(b.dataset.crmpdel){ const c=cur(); if(!armed(b,'למחוק? לחצו שוב')) return; c.products=(c.products||[]).filter(p=>p!==b.dataset.crmpdel); save(); bzRender(); return; }
   const x=crmCur(b); if(!x) return;
-  if(b.dataset.crmbadd){ x.buys=x.buys||[]; x.buys.push({id:uid(),product:CRM_P||'',cycle:'',amount:0,paid:null,debt:null,pstat:'',method:'',date:todayIsoF()}); x.status='customer'; await crmPut(x); bzRender(); }
+  if(b.dataset.crmbadd){ x.buys=x.buys||[]; x.buys.push({id:uid(),product:CRM_P.startsWith('l:')?'':CRM_P.replace(/^p:/,''),cycle:'',amount:0,paid:null,debt:null,pstat:'',method:'',date:todayIsoF()}); x.status='customer'; await crmPut(x); bzRender(); }
   else if(b.dataset.crmbdel){ if(!armed(b,'למחוק? לחצו שוב')) return; x.buys=(x.buys||[]).filter(q=>q.id!==b.dataset.crmbdel); await crmPut(x); bzRender(); }
   else if(b.dataset.crmpaydel){ if(!armed(b,'למחוק? לחצו שוב')) return; x.pays=(x.pays||[]).filter(q=>q.id!==b.dataset.crmpaydel); await crmPut(x); bzRender(); }
   else if(b.dataset.crmidel){ x.interests=(x.interests||[]).filter(q=>q!==b.dataset.crmidel); await crmPut(x); bzRender(); }
   else if(b.dataset.crmdel){ if(!armed(b,'למחוק את הלקוחה וכל הפרטים שלה? לחצו שוב')) return; await crmDel(x); CRM_OPEN=''; toast('הלקוחה נמחקה'); bzRender(); } });
 async function crmProdRename(old,nw){ const c=cur(); if(!nw||nw===old) return bzRender(); if((c.products||[]).includes(nw)){ toast('כבר יש מוצר בשם הזה'); return bzRender(); }
   c.products=(c.products||[]).map(p=>p===old?nw:p); save(); const L=crmOf().filter(x=>(x.buys||[]).some(b=>b.product===old)); for(const x of L){ x.buys.forEach(b=>{ if(b.product===old) b.product=nw; }); await crmPut(x); }
-  if(CRM_P===old) CRM_P=nw; toast(`השם עודכן${L.length?' ב־'+L.length+' לקוחות':''}`); bzRender(); }
+  if(CRM_P===old||CRM_P==='p:'+old) CRM_P='p:'+nw; toast(`השם עודכן${L.length?' ב־'+L.length+' לקוחות':''}`); bzRender(); }
 const CRM_HDR=['שם','טלפון','מייל','מייל נוסף','כתובת','שם העסק','תחום','דרך מי הגיעה','סטטוס','הערות','מוצר','מחזור','סכום','שולם','חוב','סטטוס תשלום','אמצעי תשלום','תאריך תשלום'];
 async function crmXlsx(name,aoa){ try{ const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=aoa[0].map((h,i)=>({wch:i<3?18:14})); const wb=XLSX.utils.book_new(); wb.Workbook={Views:[{RTL:true}]}; XLSX.utils.book_append_sheet(wb,ws,'לקוחות');
     const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); const dl=window.claude?await window.claude.use('downloads'):null;

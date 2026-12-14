@@ -5070,7 +5070,7 @@ async function boot(){
   }
   load();
   renderAll();
-  let t0='half';
+  let t0=VIEW?'overview':'half';
   try{ const s=VIEW?null:localStorage.getItem(TABKEY); if(s&&$('#tab-'+s)) t0=s; }catch(e){}
   setTab(t0);
   const md=$('#m-date'); if(md) md.value=new Date().toISOString().slice(0,10);

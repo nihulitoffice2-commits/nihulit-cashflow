@@ -3692,7 +3692,7 @@ function bzWhy(ctx){ const D=ctx.D, R=ctx.R; if(!D||!D.days||!D.days.length) ret
 
 /* ===== מסך הבית הפשוט ללקוחה: מה יקרה בבנק ===== */
 const VIEW_TITLES={home:'מה יקרה בבנק',bank:'מה היה בבנק',debts:'מי חייב לי'};
-let HOME_N=90;
+let HOME_N=30;
 function homeLabel(e){ const n=String(e.name||e.row||'').replace(/\s*\((קבוע|\d+\/\d+)[^)]*\)\s*$/,'').trim(), r=String(e.row||'');
   if(e.cust&&e.amt>0&&!/קבוע/.test(String(e.name))) return 'תשלומים מלקוחות';
   if(e.cust&&e.amt<0&&!n) return String(e.cust);
@@ -3732,7 +3732,7 @@ function homeBlock(ctx,full){ if(!ctx||ctx.R.opening==null) return '<div class="
     <div class="hm-sum"><div><span>ייכנס</span><b class="pos">+${fmt(Math.round(ins))}</b></div><div><span>ייצא</span><b class="neg">−${fmt(Math.round(outs))}</b></div><div><span>יישאר בסוף</span><b>${fmt(Math.round(end))}</b></div></div>`:''}
     <div class="hm-card hm-list"><div class="hm-h">מה צפוי לקרות בבנק ב־${NN} הימים הקרובים</div>${rows||'<div class="hm-l" style="padding:10px 0">אין תנועות צפויות.</div>'}
       <div class="hm-l" style="padding-top:10px">לחיצה על יום מראה בדיוק מה נכנס ויוצא בו.${hidN?` ימים עם תנועות קטנות (פחות מ־${fmt(SMALL)} ₪) לא מופיעים כאן, אבל הם כלולים ביתרה.`:''}</div>
-      <div class="hm-more">${avail<=31?'':[30,60,90].filter(n=>n===30||n<=avail+1).map(n=>`<button type="button" class="hm-n" data-homen="${n}" aria-pressed="${NN===Math.min(n,avail)}">${n} ימים</button>`).join('')}</div></div>
+      <div class="hm-more">${[30,60,90].map(n=>`<button type="button" class="hm-n" data-homen="${n}" aria-pressed="${NN===Math.min(n,avail)}">${n} ימים</button>`).join('')}</div></div>
     <div class="hm-l" style="margin-top:10px">„הערכה” = לפי הממוצע של חצי השנה האחרונה בבנק. שאר הסכומים לפי תשלומים קבועים, צ'קים ותשלומים של לקוחות.</div></div>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-homen]'); if(!b) return; HOME_N=+b.dataset.homen; bzRender(); });
 function bzBalChart(el,ctx){
@@ -3894,15 +3894,7 @@ function bzOverview(){ const el=$('#bz-ov'), ctx=bzCtx(); if(!ctx){ el.innerHTML
   const fi=(k,l,v,cls)=>`<div><svg width="30" height="30" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg><span>${l}</span><b class="${cls}">${bzS(v)}</b></div>`;
   const rec=(c.tx||[]).filter(t=>t.d).slice().sort((a,b)=>a.d<b.d?1:-1).slice(0,8);
   el.innerHTML=`
-  ${homeBlock(ctx)}
-  <div style="margin-top:22px">
-    <div class="bz-sec"><h2>הפקדות ומשיכות לפי מקור</h2>${/day|week/.test(BZ_PER)?`<span class="hint">${bzPerLab(BZ_PER,from,c)}</span>`:''}${bzPerSel('bz-per',BZ_PER,BZ_PERS)}</div>
-      ${bzDsBox('src')}
-  </div>
-  <div class="bz-sec" style="margin-top:22px"><h2>הכנסות לפי מוצר והוצאות לפי סוג</h2>${/day|week/.test(BZ_PER2)?`<span class="hint">${bzPerLab(BZ_PER2,from2,c)}</span>`:''}${ccNote?`<span class="hint">${ccNote}</span>`:''}${bzPerSel('bz-per2',BZ_PER2,BZ_PERS)}</div>
-  ${bzDsBox('cat')}
-  <div class="bz-sec" style="margin-top:22px"><h2>צפי הכנסות והוצאות</h2><span class="hint">${fmtDate(t0)} עד ${fmtDate(fEnd)}</span>${bzPerSel('bz-fper',BZ_FPER,BZ_FPERS)}</div>
-  ${bzDsBox('fc')}`;
+  ${homeBlock(ctx)}`;
   }
 
 
@@ -4167,7 +4159,9 @@ function bzCats(){ const el=$('#bz-cats'), c=cur(); if(!c){ el.innerHTML=bzNoDat
     </tbody></table></div>`;
   const ins=c.rows.filter(r=>r.sec==='in'), outs=c.rows.filter(r=>r.sec!=='in');
   el.innerHTML=`<p class="hint" style="margin:0 0 10px">כל הקטגוריות במערכת מגיעות מכאן: הסיווג של תנועות הבנק והאשראי, סקירת ההכנסות והוצאות, ותנועות קבועות. שינוי שם מתעדכן בכל המקומות. „העברה בין חשבונות” היא תמיד קיימת, והיא לא נספרת בתזרים.</p>
-  <div class="bz-sec"><h2 class="bz-pos">קטגוריות הכנסות</h2><span class="hint">${ins.length} קטגוריות</span></div>${tbl(ins,true)}
+  ${VIEW&&(c.ccTx||[]).length?(()=>{ const from=isoAddMonths(todayIsoF(),-6), by={}; (c.ccTx||[]).filter(t=>t.d>=from&&+t.amt).forEach(t=>{ const k=prodCanon(t.product), o=by[k]||(by[k]={n:0,a:0}); o.n++; o.a+=+t.amt; }); const L=Object.entries(by).sort((x,y)=>y[1].a-x[1].a);
+    return `<div class="bz-sec"><h2 class="bz-pos">קטגוריות הכנסות</h2><span class="hint">${L.length} מוצרים · לפי העסקאות מקארדקום</span></div><div class="tscroll bz-box"><table class="bz-tbl cat-tbl"><thead><tr><th>מוצר</th><th class="n">עסקאות בחצי שנה</th><th class="n">סכום בחצי שנה</th></tr></thead><tbody>${L.map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n in">${bzM(o.a)}</td></tr>`).join('')}</tbody></table></div>`; })()
+  :`<div class="bz-sec"><h2 class="bz-pos">קטגוריות הכנסות</h2><span class="hint">${ins.length} קטגוריות</span></div>${tbl(ins,true)}`}
   ${VIEW?'':`<form class="actions cat-add" data-catadd="in" style="margin:8px 0 18px"><input name="n" maxlength="50" placeholder="שם קטגוריית הכנסה חדשה" aria-label="שם קטגוריית הכנסה חדשה" required style="flex:1;min-width:200px;max-width:320px"><button class="btn sm bz-btn-in" type="submit">+ הוספת קטגוריית הכנסה</button></form>`}
   <div class="bz-sec" style="margin-top:14px"><h2 class="bz-neg">קטגוריות הוצאות</h2><span class="hint">${outs.length} קטגוריות</span></div>${tbl(outs,false)}
   ${VIEW?'':`<form class="actions cat-add" data-catadd="out" style="margin:8px 0"><input name="n" maxlength="50" placeholder="שם קטגוריית הוצאה חדשה" aria-label="שם קטגוריית הוצאה חדשה" required style="flex:1;min-width:200px;max-width:320px"><select name="sec" aria-label="סוג">${CAT_SEC_OUT.map(([v,l])=>`<option value="${v}"${v==='var'?' selected':''}>${l}</option>`).join('')}</select><button class="btn sm bz-btn-out" type="submit">+ הוספת קטגוריית הוצאה</button></form>`}`; }

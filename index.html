@@ -581,6 +581,7 @@ body.bz #tab-cardcom #ret-card{position:absolute;width:1px;height:1px;overflow:h
 .hm-day ul{list-style:none;margin:0;padding:0 16px 10px 6px}.hm-day li{display:flex;justify-content:space-between;padding:4px 0;font-size:15px;border-bottom:1px dashed #eef2f5}
 .hm-more{display:flex;gap:6px;padding-top:10px}.hm-n{border:1px solid #cfd8e0;background:#fff;border-radius:8px;padding:5px 12px;cursor:pointer;font:inherit}.hm-n[aria-pressed=true]{background:#022258;color:#fff;border-color:#022258}
 @media (max-width:600px){.hm-day summary{grid-template-columns:50px 1fr auto}.hm-b{grid-column:2/4;text-align:right;min-width:0}.hm-big{font-size:32px}.hm-sum b{font-size:16px}}
+.hm-mon{font-weight:700;color:#022258;background:#f3f6f8;padding:6px 10px;margin:8px 0 0;border-radius:6px}
 </style>
 
 </head>
@@ -3673,7 +3674,7 @@ function bzWhy(ctx){ const D=ctx.D, R=ctx.R; if(!D||!D.days||!D.days.length) ret
 
 /* ===== מסך הבית הפשוט ללקוחה: מה יקרה בבנק ===== */
 const VIEW_TITLES={home:'מה יקרה בבנק',bank:'מה היה בבנק',debts:'מי חייב לי'};
-let HOME_N=30;
+let HOME_N=90;
 function homeLabel(e){ const n=String(e.name||e.row||'').replace(/\s*\((קבוע|\d+\/\d+)[^)]*\)\s*$/,'').trim(), r=String(e.row||'');
   if(e.cust&&e.amt>0&&!/קבוע/.test(String(e.name))) return 'תשלומים מלקוחות';
   if(e.cust&&e.amt<0&&!n) return String(e.cust);
@@ -3687,7 +3688,8 @@ function homeGroups(ev){ const G={}; ev.forEach(e=>{ const l=homeLabel(e), k=l+(
   return Object.values(G).filter(g=>Math.abs(g.amt)>=1).sort((a,b)=>a.amt-b.amt); }
 function bzHome(){ const el=$('#bz-home'), ctx=bzCtx(); el.innerHTML=ctx?homeBlock(ctx,1):''; }
 function homeBlock(ctx,full){ if(!ctx||ctx.R.opening==null) return '<div class="hm-card"><b>עוד אין דף בנק ללקוח הזה.</b></div>';
-  const R=ctx.R, D=ctx.D, t0=todayIsoF(), od=R.openDate||'', avail=(D.days||[]).length, NN=Math.min(HOME_N,avail)||HOME_N, days=(D.days||[]).slice(0,NN);
+  let R=ctx.R, D=ctx.D; try{ const tm=thisYm(), M=[0,1,2,3].map(i=>ymAdd(tm,i)), R3=hfCompute(ctx.f,ctx.e,ctx.k,M); if(R3&&R3.opening!=null){ R=R3; D=hfDaily(R3,{...ctx.e,range:null}); } }catch(err){ console.error(err); }  // תמיד 3 חודשים קדימה, בלי קשר לטווח שנבחר בתחזית
+  const t0=todayIsoF(), od=R.openDate||'', avail=(D.days||[]).length, NN=Math.min(HOME_N,avail)||HOME_N, days=(D.days||[]).slice(0,NN);
   const lim=+(ctx.c&&ctx.c.bankLimit)||0, warnAt=Math.max(5000,Math.abs(R.opening)*0.2);
   let low=days.length?days[0]:null; days.forEach(d=>{ if(d.bal<low.bal) low=d; });
   const big=low?homeGroups(low.ev||[]).filter(g=>g.amt<0)[0]:null;
@@ -3701,9 +3703,10 @@ function homeBlock(ctx,full){ if(!ctx||ctx.R.opening==null) return '<div class="
   const stale=od&&dDays(od,t0)>3;
   const ins=days.reduce((a,d)=>a+(d.ev||[]).filter(e=>e.amt>0).reduce((s,e)=>s+e.amt,0),0), outs=days.reduce((a,d)=>a+(d.ev||[]).filter(e=>e.amt<0).reduce((s,e)=>s-e.amt,0),0), end=days.length?days[days.length-1].bal:R.opening;
   const SMALL=3000, shown=days.filter(d=>(d.ev||[]).length&&(d.d===t0||d.bal<warnAt||homeGroups(d.ev).some(g=>Math.abs(g.amt)>=SMALL))), hidN=days.filter(d=>(d.ev||[]).length).length-shown.length;
-  const rows=shown.map(d=>{ const G=homeGroups(d.ev), net=d.ev.reduce((a,e)=>a+e.amt,0), cls=d.bal<0?'bad':d.bal<warnAt?'warn':'';
+  let lastM='';
+  const rows=shown.map(d=>{ const mh=d.d.slice(0,7)!==lastM&&lastM!==''?`<div class="hm-mon">${ymLabel(d.d.slice(0,7))}</div>`:''; lastM=d.d.slice(0,7); const G=homeGroups(d.ev), net=d.ev.reduce((a,e)=>a+e.amt,0), cls=d.bal<0?'bad':d.bal<warnAt?'warn':'';
     const main=G.slice().sort((a,b)=>Math.abs(b.amt)-Math.abs(a.amt)), head=main.slice(0,2).map(g=>g.l).join(', ')+(main.length>2?` ועוד ${main.length-2}`:'');
-    return `<details class="hm-day ${cls}"><summary><span class="hm-d">${d.d===t0?'היום':fmtDate(d.d).slice(0,5)}</span><span class="hm-w">${esc(head)}</span><span class="hm-a ${net<0?'neg':'pos'}">${net<0?'−':'+'}${fmt(Math.round(Math.abs(net)))}</span><span class="hm-b">יישאר: <b>${fmt(Math.round(d.bal))}</b></span></summary>
+    return mh+`<details class="hm-day ${cls}"><summary><span class="hm-d">${d.d===t0?'היום':fmtDate(d.d).slice(0,5)}</span><span class="hm-w">${esc(head)}</span><span class="hm-a ${net<0?'neg':'pos'}">${net<0?'−':'+'}${fmt(Math.round(Math.abs(net)))}</span><span class="hm-b">יישאר: <b>${fmt(Math.round(d.bal))}</b></span></summary>
       <ul>${G.map(g=>`<li><span>${esc(g.l)}${g.n>1&&/תשלומים/.test(g.l)?` (${g.n})`:''}</span><b class="${g.amt<0?'neg':'pos'}">${g.amt<0?'−':'+'}${fmt(Math.round(Math.abs(g.amt)))}</b></li>`).join('')}</ul></details>`; }).join('');
   return `<div class="hm">
     <div class="hm-card"><div class="hm-l">יש לך עכשיו בבנק</div><div class="hm-big${R.opening<0?' neg':''}">${fmt(Math.round(R.opening))} ₪</div><div class="hm-l">לפי דף הבנק מ־${fmtDate(od)}${stale?' · ממתינים לדף בנק עדכני':''}</div></div>

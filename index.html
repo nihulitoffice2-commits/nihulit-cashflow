@@ -2192,7 +2192,7 @@ const hfOpen=new Set();
   try{ hfDb=await getDb(); }catch(e){}
   if(!hfDb){ hfState='none'; renderHalf(); return; }
   hfDb.collection('forecast').onSnapshot(snap=>{ HF={}; snap.docs.forEach(d=>{ const v=d.data(); if(v) HF[d.id]=v; }); hfState='ok'; renderHalf(); },()=>{ hfState='error'; renderHalf(); });
-  hfDb.collection('forecastEdits').onSnapshot(snap=>{ HFE={}; snap.docs.forEach(d=>{ const v=d.data(); if(v) HFE[d.id]=v; }); renderHalf(); },()=>{});
+  hfDb.collection('forecastEdits').onSnapshot(snap=>{ HFE={}; snap.docs.forEach(d=>{ const v=d.data(); if(v){ HFE[d.id]=v; HFE_BASE[d.id]=JSON.parse(JSON.stringify(v)); } }); renderHalf(); },()=>{});
   hfDb.collection('bank').onSnapshot(snap=>{ HB={}; snap.docs.forEach(d=>{ const v=d.data(); if(v) HB[d.id]=v; }); renderHalf(); },()=>{});
   hfDb.collection('sumit').onSnapshot(snap=>{ SUMIT={}; snap.docs.forEach(d=>{ const v=d.data(); if(v) SUMIT[d.id]=v; }); try{ if(cur().tx.length) renderTxList(); }catch(e){} },()=>{});
 })();
@@ -2461,10 +2461,21 @@ function renderHalfKeep(){ try{ if(BZ&&BZ_NEW.has(BZ_TAB)) setTimeout(()=>bzRend
   renderHalf0();
   if(sel){ const b=document.querySelector('#hf-table '+sel); if(b){ if(b.value!==val&&val!=null) b.value=val; b.focus(); try{ if(s0!=null) b.setSelectionRange(s0,s1); }catch(e){} } }
 }
+/* שמירה בטוחה של תיקוני התחזית: גם אם המערכת פתוחה בכמה חלונות, פריט שנמחק לא חוזר ופריט שנוסף לא נעלם.
+   כל מחיקה נרשמת ב-delIds, ולפני כל שמירה ממזגים עם מה שכבר שמור בשרת. */
+const HFE_BASE={}, HFE_ARR=['incItems','recur','items'];
 function hfSave(k,e){
   if(!hfDb) return;
+  const prev=HFE_BASE[k]||{}, del=new Set(e.delIds||[]);
+  HFE_ARR.forEach(a=>{ const now=new Set((e[a]||[]).map(x=>x&&x.id).filter(Boolean)); (prev[a]||[]).forEach(x=>{ if(x&&x.id&&!now.has(x.id)) del.add(x.id); }); });
+  e.delIds=[...del].slice(-1000);
   HFE[k]=e; setTimeout(renderHalfKeep,0); portalSoon();
-  hfSaving=hfSaving.then(()=>hfDb.doc('forecastEdits/'+k).set(e)).catch(err=>{ toast(err&&err.code==='invalid_argument'?'אין הרשאה לשמור תיקונים בדף הזה':'השמירה נכשלה, נסו שוב'); });
+  hfSaving=hfSaving.then(async()=>{ const ref=hfDb.doc('forecastEdits/'+k); let srv=null; try{ const g=await ref.get(); srv=g&&g.exists?g.data():null; }catch(x){}
+    const out={...(HFE[k]===e?e:e)};
+    if(srv){ const D=new Set([...(srv.delIds||[]),...(out.delIds||[])]);
+      HFE_ARR.forEach(a=>{ if(!out[a]&&!srv[a]) return; const m=new Map(); (srv[a]||[]).forEach(x=>{ if(x&&x.id) m.set(x.id,x); }); const noId=(out[a]||[]).filter(x=>!x||!x.id); (out[a]||[]).forEach(x=>{ if(x&&x.id) m.set(x.id,x); }); out[a]=[...m.values()].filter(x=>!D.has(x.id)).concat(noId); });
+      out.delIds=[...D].slice(-1000); }
+    await ref.set(out); HFE[k]=out; HFE_BASE[k]=JSON.parse(JSON.stringify(out)); }).catch(err=>{ toast(err&&err.code==='invalid_argument'?'אין הרשאה לשמור תיקונים בדף הזה':'השמירה נכשלה, נסו שוב'); });
 }
 const BK_ALL={income:'כניסות מלקוחות',loanIn:'הלוואה שהתקבלה',otherIn:'כניסות אחרות (החזרים, מענקים)',salary:'שכר עובדים',bl:'ביטוח לאומי',incomeTax:'מס הכנסה',vat:'מע״מ',loan:'החזרי הלוואות',card:'חיובי כרטיסי אשראי',rent:'שכר דירה',fee:'עמלות בנק',supplier:'תשלומים לספקים',other:'הוצאות אחרות',transfer:'העברות בין חשבונות'};
 const BK_OUT=['salary','bl','incomeTax','vat','loan','card','rent','fee','supplier','other'];
